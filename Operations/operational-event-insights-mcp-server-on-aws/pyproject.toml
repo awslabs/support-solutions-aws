@@ -1,7 +1,7 @@
 [project]
 name = "aws-health-mcp-server"
 version = "2.1.1"
-description = "Production-ready MCP server for monitoring AWS Health events and service status"
+description = "Read-only sample MCP server for querying AWS Health events and service status"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT-0"
@@ -10,7 +10,7 @@ authors = [
 ]
 keywords = ["aws", "health", "mcp", "monitoring", "observability"]
 classifiers = [
-    "Development Status :: 5 - Production/Stable",
+    "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "Intended Audience :: System Administrators",
     "Operating System :: OS Independent",

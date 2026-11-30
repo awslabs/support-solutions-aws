@@ -170,11 +170,11 @@ class TestFormatEvent:
             "statusCode": "upcoming",
             "region": "eu-west-1",
         }
-        accounts = ["111111111111", "222222222222"]
+        accounts = ["111111111111", "123456789012"]
         result = format_event(event, "Maintenance", accounts)
         assert "Affected Accounts (2)" in result
         assert "111111111111" in result
-        assert "222222222222" in result
+        assert "123456789012" in result
 
     def test_event_with_many_accounts_truncates(self):
         event = {
@@ -634,7 +634,7 @@ class TestNewReadOnlyTools:
     async def test_list_affected_accounts(self):
         self.mock_client.check_org_health_access = AsyncMock(return_value=(True, None))
         self.mock_client.get_affected_accounts = AsyncMock(
-            return_value=["111111111111", "222222222222"]
+            return_value=["111111111111", "123456789012"]
         )
         from aws_health_mcp.server.server import list_affected_accounts
 

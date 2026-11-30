@@ -7,7 +7,9 @@ Ask your AI assistant what AWS is telling you about your account: open incidents
 > security and quality control practices and standards, as well as the laws, rules, and
 > regulations that govern you and your content.
 
-📖 **Blog:** [Building an AWS Health MCP Server for Agentic Operations](https://medium.com/@jsanketh1799/building-an-aws-health-mcp-server-for-agentic-operations-cda234012e38)
+> **Not for production use as-is:** This is sample code for demonstration purposes only. Work with
+> your security and legal teams to meet your organizational security, regulatory, and compliance
+> requirements before any deployment.
 
 **Contents:** [Overview](#overview) · [Use cases](#use-cases) · [Architecture](#architecture) · [Implementation guide](#implementation-guide) · [Tool reference](#tool-reference) · [Safe by design](#safe-by-design) · [Regions and availability](#regions-and-availability) · [Errors and partial results](#errors-and-partial-results) · [Troubleshooting](#troubleshooting) · [Cost](#cost) · [Development](#development)
 
@@ -294,7 +296,7 @@ service list, which is then cached.
 - **Read-only.** Every tool is declared `readOnlyHint=true` and `destructiveHint=false`, and only `Describe*` Health operations are called.
 - **Mutating operations are not exposed.** `Enable/DisableHealthServiceAccessForOrganization` have no tool, and a test asserts it stays that way.
 - **Least privilege.** The [Step 2 policy](#step-2-grant-read-only-permissions) is the full set of permissions needed.
-- **Checked in CI.** The test suite asserts the read-only declarations and the absence of mutating tools, and CI starts the server over stdio and checks that it registers exactly the expected read-only tools.
+- **Checked by tests.** The test suite asserts the read-only declarations and the absence of mutating tools.
 - **Runs locally.** The server runs on your machine and calls only AWS APIs (Health, plus STS for the identity shown by `check_health_access`). What your assistant does with the output depends on your MCP client and model provider.
 
 ## Regions and availability
