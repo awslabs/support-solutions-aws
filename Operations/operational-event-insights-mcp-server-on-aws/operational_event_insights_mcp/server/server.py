@@ -21,7 +21,7 @@ from .formatters import (
     validate_service_name,
 )
 
-mcp = FastMCP("aws-health")
+mcp = FastMCP("operational-event-insights")
 
 # Every tool here only ever reads. AWS Health's two mutating operations
 # (Enable/DisableHealthServiceAccessForOrganization) are deliberately not

@@ -57,7 +57,7 @@ flowchart LR
     U([You]) --> C["MCP client<br/>Claude Desktop · Kiro · Amazon Q CLI"]
     C <-->|"MCP over stdio"| S
 
-    subgraph S["aws-health-mcp-server (local process)"]
+    subgraph S["operational-event-insights-mcp-server (local process)"]
         T["server.py<br/>18 read-only tools"] --> H["client.py<br/>cache · batching · concurrency limit"]
         T --> F["formatters.py<br/>service-name resolution · markdown"]
     end
@@ -150,9 +150,9 @@ Add the server to your MCP client's config file:
 ```json
 {
   "mcpServers": {
-    "aws-health": {
+    "operational-event-insights": {
       "command": "uvx",
-      "args": ["aws-health-mcp-server@latest"],
+      "args": ["operational-event-insights-mcp-server@latest"],
       "env": { "AWS_PROFILE": "aws-health" }
     }
   }
@@ -162,19 +162,19 @@ Add the server to your MCP client's config file:
 **Option B: `pip`.**
 
 ```bash
-pip install aws-health-mcp-server
+pip install operational-event-insights-mcp-server
 ```
 
-then use `"command": "aws-health-mcp-server"` (with no `args`) in the config above.
+then use `"command": "operational-event-insights-mcp-server"` (with no `args`) in the config above.
 
 **Option C: from a local clone.**
 
 ```json
 {
   "mcpServers": {
-    "aws-health": {
+    "operational-event-insights": {
       "command": "uv",
-      "args": ["run", "--directory", "/path/to/support-solutions-aws/Operations/operational-event-insights-mcp-server-on-aws", "aws-health-mcp-server"],
+      "args": ["run", "--directory", "/path/to/support-solutions-aws/Operations/operational-event-insights-mcp-server-on-aws", "operational-event-insights-mcp-server"],
       "env": { "AWS_PROFILE": "aws-health" }
     }
   }
@@ -355,7 +355,7 @@ Failures are reported, never turned into an empty answer:
 
 **`ExpiredToken` / credential errors** — Refresh your credentials, or use a named profile (Step 3). `check_health_access` shows what the server sees.
 
-**Still on an old version with `uvx`** — `uvx` caches packages; use `aws-health-mcp-server@latest` or run `uvx --refresh aws-health-mcp-server` once.
+**Still on an old version with `uvx`** — `uvx` caches packages; use `operational-event-insights-mcp-server@latest` or run `uvx --refresh operational-event-insights-mcp-server` once.
 
 **Server not starting** — Check the MCP client logs. Common issues:
 - Wrong Python path in config (use the full `.venv/bin/python` path)
@@ -380,9 +380,9 @@ The tests run offline and need no AWS credentials.
 
 The server creates no AWS resources, so there is nothing to delete in your account. To remove it:
 
-- Delete the `aws-health` entry from your MCP client configuration.
-- If you installed it with `pip`, run `pip uninstall aws-health-mcp-server`. `uvx` runs need no uninstall; `uvx cache clean` frees the cached package.
-- Delete the `~/.aws-health-mcp` directory if it exists (the server uses it for optional local configuration).
+- Delete the `operational-event-insights` entry from your MCP client configuration.
+- If you installed it with `pip`, run `pip uninstall operational-event-insights-mcp-server`. `uvx` runs need no uninstall; `uvx cache clean` frees the cached package.
+- Delete the `~/.operational-event-insights-mcp` directory if it exists (the server uses it for optional local configuration).
 - If you created a dedicated IAM role or profile for it in [Step 2](#step-2-grant-read-only-permissions), delete that too.
 
 ## License

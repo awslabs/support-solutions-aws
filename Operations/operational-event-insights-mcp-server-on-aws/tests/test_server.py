@@ -10,8 +10,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from mcp.server.fastmcp.exceptions import ToolError
 
-from aws_health_mcp.server.config import Config
-from aws_health_mcp.server.formatters import (
+from operational_event_insights_mcp.server.config import Config
+from operational_event_insights_mcp.server.formatters import (
     compress_service_name,
     format_entity,
     format_event,
@@ -53,9 +53,9 @@ def test_config_defaults():
 
 
 def test_server_version():
-    from aws_health_mcp.server import __version__
+    from operational_event_insights_mcp.server import __version__
 
-    assert __version__ == "2.1.1"
+    assert __version__ == "1.0.0"
 
 
 class TestCompressServiceName:
@@ -207,7 +207,7 @@ class TestFormatEntity:
 class TestHealthClient:
     @pytest.fixture
     def client(self):
-        from aws_health_mcp.server.client import HealthClient
+        from operational_event_insights_mcp.server.client import HealthClient
 
         c = HealthClient()
         c._client = MagicMock()
@@ -420,14 +420,14 @@ class TestHealthClient:
 class TestServerTools:
     @pytest.fixture(autouse=True)
     def mock_health_client(self):
-        with patch("aws_health_mcp.server.server.health_client") as mock:
+        with patch("operational_event_insights_mcp.server.server.health_client") as mock:
             self.mock_client = mock
             yield mock
 
     @pytest.mark.asyncio
     async def test_get_service_health_no_events(self):
         self.mock_client.paginate = AsyncMock(return_value=[])
-        from aws_health_mcp.server.server import get_service_health
+        from operational_event_insights_mcp.server.server import get_service_health
 
         result = await get_service_health()
         assert result == "No active AWS health events found."
@@ -436,7 +436,7 @@ class TestServerTools:
     async def test_get_service_events_invalid_service(self):
         self.mock_client.check_health_api_access = AsyncMock(return_value=(True, None))
         self.mock_client.get_known_services = AsyncMock(return_value=["EC2", "RDS"])
-        from aws_health_mcp.server.server import get_service_events
+        from operational_event_insights_mcp.server.server import get_service_events
 
         result = await get_service_events("NOTAREALSERVICE")
         assert "Unknown AWS service" in result
@@ -445,7 +445,7 @@ class TestServerTools:
     async def test_get_service_events_suggests_real_service(self):
         self.mock_client.check_health_api_access = AsyncMock(return_value=(True, None))
         self.mock_client.get_known_services = AsyncMock(return_value=["EC2", "LAMBDA"])
-        from aws_health_mcp.server.server import get_service_events
+        from operational_event_insights_mcp.server.server import get_service_events
 
         result = await get_service_events("LAMBDAA")
         assert "Did you mean 'LAMBDA'?" in result
@@ -456,7 +456,7 @@ class TestServerTools:
         self.mock_client.check_health_api_access = AsyncMock(return_value=(True, None))
         self.mock_client.get_known_services = AsyncMock(return_value=["BEDROCK", "EC2"])
         self.mock_client.paginate = AsyncMock(return_value=[])
-        from aws_health_mcp.server.server import get_service_events
+        from operational_event_insights_mcp.server.server import get_service_events
 
         result = await get_service_events("Bedrock")
         assert "BEDROCK" in result
@@ -467,7 +467,7 @@ class TestServerTools:
         self.mock_client.check_health_api_access = AsyncMock(
             return_value=(False, "No subscription")
         )
-        from aws_health_mcp.server.server import get_service_events
+        from operational_event_insights_mcp.server.server import get_service_events
 
         with pytest.raises(ToolError, match="No subscription"):
             await get_service_events("EC2")
@@ -475,7 +475,7 @@ class TestServerTools:
     @pytest.mark.asyncio
     async def test_get_org_health_events_no_access(self):
         self.mock_client.check_org_health_access = AsyncMock(return_value=(False, "Not enabled"))
-        from aws_health_mcp.server.server import get_org_health_events
+        from operational_event_insights_mcp.server.server import get_org_health_events
 
         with pytest.raises(ToolError, match="Not enabled"):
             await get_org_health_events()
@@ -483,7 +483,7 @@ class TestServerTools:
     @pytest.mark.asyncio
     async def test_get_org_account_events_invalid_id(self):
         self.mock_client.check_org_health_access = AsyncMock(return_value=(True, None))
-        from aws_health_mcp.server.server import get_org_account_events
+        from operational_event_insights_mcp.server.server import get_org_account_events
 
         result = await get_org_account_events("12345")
         assert "Invalid account ID" in result
@@ -491,7 +491,7 @@ class TestServerTools:
     @pytest.mark.asyncio
     async def test_get_org_health_events_invalid_status(self):
         self.mock_client.check_org_health_access = AsyncMock(return_value=(True, None))
-        from aws_health_mcp.server.server import get_org_health_events
+        from operational_event_insights_mcp.server.server import get_org_health_events
 
         result = await get_org_health_events(status="invalid")
         assert "Invalid status" in result
@@ -500,13 +500,13 @@ class TestServerTools:
 class TestNewReadOnlyTools:
     @pytest.fixture(autouse=True)
     def mock_health_client(self):
-        with patch("aws_health_mcp.server.server.health_client") as mock:
+        with patch("operational_event_insights_mcp.server.server.health_client") as mock:
             self.mock_client = mock
             yield mock
 
     @pytest.mark.asyncio
     async def test_get_event_details_empty_input(self):
-        from aws_health_mcp.server.server import get_event_details
+        from operational_event_insights_mcp.server.server import get_event_details
 
         assert "No event ARNs provided" in await get_event_details([])
 
@@ -531,7 +531,7 @@ class TestNewReadOnlyTools:
                 "failedSet": [],
             }
         )
-        from aws_health_mcp.server.server import get_event_details
+        from operational_event_insights_mcp.server.server import get_event_details
 
         result = await get_event_details(["arn:evt:1"])
         assert "AWS_EC2_INSTANCE_RETIREMENT" in result
@@ -542,7 +542,7 @@ class TestNewReadOnlyTools:
     async def test_get_event_details_reports_unknown_arn(self):
         self.mock_client.get_event_descriptions_batched = AsyncMock(return_value={})
         self.mock_client.call = AsyncMock(return_value={"successfulSet": [], "failedSet": []})
-        from aws_health_mcp.server.server import get_event_details
+        from operational_event_insights_mcp.server.server import get_event_details
 
         result = await get_event_details(["arn:missing"])
         assert "No detail available" in result
@@ -553,7 +553,7 @@ class TestNewReadOnlyTools:
         arns = [f"arn:evt:{i}" for i in range(25)]
         self.mock_client.get_event_descriptions_batched = AsyncMock(return_value={})
         self.mock_client.call = AsyncMock(return_value={"successfulSet": [], "failedSet": []})
-        from aws_health_mcp.server.server import get_event_details
+        from operational_event_insights_mcp.server.server import get_event_details
 
         await get_event_details(arns)
         assert self.mock_client.call.await_count == 3
@@ -562,7 +562,7 @@ class TestNewReadOnlyTools:
 
     @pytest.mark.asyncio
     async def test_summarize_rejects_bad_group_by(self):
-        from aws_health_mcp.server.server import summarize_health_events
+        from operational_event_insights_mcp.server.server import summarize_health_events
 
         assert "Invalid group_by" in await summarize_health_events(group_by="colour")
 
@@ -576,7 +576,7 @@ class TestNewReadOnlyTools:
                 {"service": "RDS", "statusCode": "upcoming", "region": "us-east-1"},
             ]
         )
-        from aws_health_mcp.server.server import summarize_health_events
+        from operational_event_insights_mcp.server.server import summarize_health_events
 
         result = await summarize_health_events(group_by="service")
         assert "3 health events" in result
@@ -595,7 +595,7 @@ class TestNewReadOnlyTools:
                 ]
             }
         )
-        from aws_health_mcp.server.server import summarize_health_events
+        from operational_event_insights_mcp.server.server import summarize_health_events
 
         result = await summarize_health_events(group_by="category")
         assert "46 health events" in result
@@ -605,7 +605,7 @@ class TestNewReadOnlyTools:
     @pytest.mark.asyncio
     async def test_summarize_no_events(self):
         self.mock_client.paginate = AsyncMock(return_value=[])
-        from aws_health_mcp.server.server import summarize_health_events
+        from operational_event_insights_mcp.server.server import summarize_health_events
 
         assert "No health events found" in await summarize_health_events(group_by="region")
 
@@ -618,7 +618,7 @@ class TestNewReadOnlyTools:
                 ]
             }
         )
-        from aws_health_mcp.server.server import count_affected_entities
+        from operational_event_insights_mcp.server.server import count_affected_entities
 
         result = await count_affected_entities(["arn:evt:1"])
         assert "42" in result
@@ -626,7 +626,7 @@ class TestNewReadOnlyTools:
 
     @pytest.mark.asyncio
     async def test_count_affected_entities_empty_input(self):
-        from aws_health_mcp.server.server import count_affected_entities
+        from operational_event_insights_mcp.server.server import count_affected_entities
 
         assert "No event ARNs provided" in await count_affected_entities([])
 
@@ -636,7 +636,7 @@ class TestNewReadOnlyTools:
         self.mock_client.get_affected_accounts = AsyncMock(
             return_value=["111111111111", "123456789012"]
         )
-        from aws_health_mcp.server.server import list_affected_accounts
+        from operational_event_insights_mcp.server.server import list_affected_accounts
 
         result = await list_affected_accounts("arn:evt:1")
         assert "2 affected account(s)" in result
@@ -645,7 +645,7 @@ class TestNewReadOnlyTools:
     @pytest.mark.asyncio
     async def test_list_affected_accounts_no_org_access(self):
         self.mock_client.check_org_health_access = AsyncMock(return_value=(False, "Not enabled"))
-        from aws_health_mcp.server.server import list_affected_accounts
+        from operational_event_insights_mcp.server.server import list_affected_accounts
 
         with pytest.raises(ToolError, match="Not enabled"):
             await list_affected_accounts("arn:evt:1")
@@ -653,7 +653,7 @@ class TestNewReadOnlyTools:
     @pytest.mark.asyncio
     async def test_list_event_types_unfiltered_returns_service_index(self):
         self.mock_client.get_known_services = AsyncMock(return_value=["EC2", "RDS", "STATES"])
-        from aws_health_mcp.server.server import list_event_types
+        from operational_event_insights_mcp.server.server import list_event_types
 
         result = await list_event_types()
         assert "3 services" in result
@@ -667,7 +667,7 @@ class TestNewReadOnlyTools:
                 {"service": "STATES", "code": "AWS_STATES_OPERATIONAL_ISSUE", "category": "issue"}
             ]
         )
-        from aws_health_mcp.server.server import list_event_types
+        from operational_event_insights_mcp.server.server import list_event_types
 
         result = await list_event_types(service="Step Functions")
         assert "STATES" in result
@@ -676,7 +676,7 @@ class TestNewReadOnlyTools:
     @pytest.mark.asyncio
     async def test_list_event_types_rejects_bad_category(self):
         self.mock_client.get_known_services = AsyncMock(return_value=["EC2"])
-        from aws_health_mcp.server.server import list_event_types
+        from operational_event_insights_mcp.server.server import list_event_types
 
         assert "Invalid category" in await list_event_types(category="nonsense")
 
@@ -688,7 +688,7 @@ class TestNewReadOnlyTools:
         self.mock_client.check_health_api_access = AsyncMock(return_value=(True, None))
         self.mock_client.check_org_health_access = AsyncMock(return_value=(True, None))
         self.mock_client.get_known_services = AsyncMock(return_value=["EC2"])
-        from aws_health_mcp.server.server import check_health_access
+        from operational_event_insights_mcp.server.server import check_health_access
 
         result = await check_health_access()
         assert "123456789012" in result
@@ -706,7 +706,7 @@ class TestNewReadOnlyTools:
         )
         self.mock_client.check_org_health_access = AsyncMock(return_value=(False, "Not enabled"))
         self.mock_client.get_known_services = AsyncMock(return_value=None)
-        from aws_health_mcp.server.server import check_health_access
+        from operational_event_insights_mcp.server.server import check_health_access
 
         result = await check_health_access()
         assert "Credentials:** FAILED" in result
@@ -717,7 +717,7 @@ class TestNewReadOnlyTools:
 class TestScopingFilters:
     @pytest.fixture(autouse=True)
     def mock_health_client(self):
-        with patch("aws_health_mcp.server.server.health_client") as mock:
+        with patch("operational_event_insights_mcp.server.server.health_client") as mock:
             self.mock_client = mock
             yield mock
 
@@ -727,7 +727,7 @@ class TestScopingFilters:
     @pytest.mark.asyncio
     async def test_regions_filter_passed_through(self):
         self.mock_client.paginate = AsyncMock(return_value=[])
-        from aws_health_mcp.server.server import get_service_health
+        from operational_event_insights_mcp.server.server import get_service_health
 
         await get_service_health(regions=["us-west-2", "eu-west-1"])
         assert self._sent_filter()["regions"] == ["us-west-2", "eu-west-1"]
@@ -743,7 +743,7 @@ class TestScopingFilters:
         find_events_for_resources instead.
         """
         self.mock_client.paginate = AsyncMock(return_value=[])
-        from aws_health_mcp.server.server import get_service_health
+        from operational_event_insights_mcp.server.server import get_service_health
 
         await get_service_health(regions=["us-east-1"])
         sent = self._sent_filter()
@@ -753,7 +753,7 @@ class TestScopingFilters:
     @pytest.mark.asyncio
     async def test_no_filters_means_no_extra_keys(self):
         self.mock_client.paginate = AsyncMock(return_value=[])
-        from aws_health_mcp.server.server import get_service_health
+        from operational_event_insights_mcp.server.server import get_service_health
 
         await get_service_health()
         assert set(self._sent_filter()) == {"eventStatusCodes"}
@@ -761,7 +761,7 @@ class TestScopingFilters:
     @pytest.mark.asyncio
     async def test_scheduled_changes_accepts_filters(self):
         self.mock_client.paginate = AsyncMock(return_value=[])
-        from aws_health_mcp.server.server import get_scheduled_changes
+        from operational_event_insights_mcp.server.server import get_scheduled_changes
 
         await get_scheduled_changes(regions=["ap-southeast-2"])
         sent = self._sent_filter()
@@ -773,7 +773,7 @@ class TestScopingFilters:
         """awsAccountIds replaces one DescribeAffectedAccounts call per event."""
         self.mock_client.check_org_health_access = AsyncMock(return_value=(True, None))
         self.mock_client.paginate = AsyncMock(return_value=[])
-        from aws_health_mcp.server.server import get_org_account_events
+        from operational_event_insights_mcp.server.server import get_org_account_events
 
         await get_org_account_events("123456789012")
         assert self._sent_filter()["awsAccountIds"] == ["123456789012"]
@@ -783,7 +783,7 @@ class TestScopingFilters:
     async def test_org_health_events_account_filter_is_server_side(self):
         self.mock_client.check_org_health_access = AsyncMock(return_value=(True, None))
         self.mock_client.paginate = AsyncMock(return_value=[])
-        from aws_health_mcp.server.server import get_org_health_events
+        from operational_event_insights_mcp.server.server import get_org_health_events
 
         await get_org_health_events(account_id="123456789012")
         assert self._sent_filter()["awsAccountIds"] == ["123456789012"]
@@ -792,7 +792,7 @@ class TestScopingFilters:
     @pytest.mark.asyncio
     async def test_org_health_events_rejects_bad_account_id(self):
         self.mock_client.check_org_health_access = AsyncMock(return_value=(True, None))
-        from aws_health_mcp.server.server import get_org_health_events
+        from operational_event_insights_mcp.server.server import get_org_health_events
 
         assert "Invalid account ID" in await get_org_health_events(account_id="123")
 
@@ -802,7 +802,7 @@ class TestScopingFilters:
         self.mock_client.check_org_health_access = AsyncMock(return_value=(True, None))
         self.mock_client.get_known_services = AsyncMock(return_value=["EC2"])
         self.mock_client.paginate = AsyncMock(return_value=[])
-        from aws_health_mcp.server.server import get_org_service_events
+        from operational_event_insights_mcp.server.server import get_org_service_events
 
         await get_org_service_events("EC2", regions=["us-east-1"])
         assert "tags" not in self._sent_filter()
@@ -811,13 +811,13 @@ class TestScopingFilters:
 class TestFindEventsForResources:
     @pytest.fixture(autouse=True)
     def mock_health_client(self):
-        with patch("aws_health_mcp.server.server.health_client") as mock:
+        with patch("operational_event_insights_mcp.server.server.health_client") as mock:
             self.mock_client = mock
             yield mock
 
     @pytest.mark.asyncio
     async def test_empty_input(self):
-        from aws_health_mcp.server.server import find_events_for_resources
+        from operational_event_insights_mcp.server.server import find_events_for_resources
 
         assert "No resource identifiers provided" in await find_events_for_resources([])
 
@@ -825,7 +825,7 @@ class TestFindEventsForResources:
     async def test_reports_no_match_without_claiming_events_exist(self):
         self.mock_client.paginate = AsyncMock(return_value=[{"arn": "arn:evt:1"}])
         self.mock_client.find_entities_for_values = AsyncMock(return_value={})
-        from aws_health_mcp.server.server import find_events_for_resources
+        from operational_event_insights_mcp.server.server import find_events_for_resources
 
         result = await find_events_for_resources(["i-000nonexistent"])
         assert "No health events affect i-000nonexistent" in result
@@ -851,7 +851,7 @@ class TestFindEventsForResources:
         self.mock_client.get_event_descriptions_batched = AsyncMock(
             return_value={"arn:evt:1": "Tasks will be replaced"}
         )
-        from aws_health_mcp.server.server import find_events_for_resources
+        from operational_event_insights_mcp.server.server import find_events_for_resources
 
         result = await find_events_for_resources(["my-cluster"])
         assert "**1 event(s)** affect" in result
@@ -863,7 +863,7 @@ class TestFindEventsForResources:
     @pytest.mark.asyncio
     async def test_no_events_at_all(self):
         self.mock_client.paginate = AsyncMock(return_value=[])
-        from aws_health_mcp.server.server import find_events_for_resources
+        from operational_event_insights_mcp.server.server import find_events_for_resources
 
         assert "No health events to search" in await find_events_for_resources(["i-abc"])
 
@@ -871,7 +871,7 @@ class TestFindEventsForResources:
 class TestFindEntitiesForValues:
     @pytest.fixture
     def client(self):
-        from aws_health_mcp.server.client import HealthClient
+        from operational_event_insights_mcp.server.client import HealthClient
 
         c = HealthClient()
         c._client = MagicMock()
@@ -972,7 +972,7 @@ class TestFindEntitiesForValues:
 class TestToolAnnotations:
     def test_all_tools_declared_read_only(self):
         """No tool here mutates; clients should be able to see that."""
-        from aws_health_mcp.server.server import mcp
+        from operational_event_insights_mcp.server.server import mcp
 
         tools = asyncio.run(mcp.list_tools())
         assert len(tools) == 18
@@ -983,7 +983,7 @@ class TestToolAnnotations:
 
     def test_no_mutating_health_operations_exposed(self):
         """Enable/DisableHealthServiceAccessForOrganization must stay unexposed."""
-        from aws_health_mcp.server.server import mcp
+        from operational_event_insights_mcp.server.server import mcp
 
         names = {tool.name for tool in asyncio.run(mcp.list_tools())}
         assert not any("enable" in n or "disable" in n for n in names)
@@ -997,7 +997,7 @@ class TestPartialResults:
 
     @pytest.fixture
     def client(self):
-        from aws_health_mcp.server.client import HealthClient
+        from operational_event_insights_mcp.server.client import HealthClient
 
         c = HealthClient()
         c._client = MagicMock()
@@ -1076,7 +1076,7 @@ class TestPartialResults:
         assert warnings == []
 
     def test_format_warnings(self):
-        from aws_health_mcp.server.formatters import format_warnings
+        from operational_event_insights_mcp.server.formatters import format_warnings
 
         assert format_warnings([]) == ""
         text = format_warnings(["a", "a", "b"])
@@ -1088,7 +1088,7 @@ class TestPartialResults:
 
     @pytest.mark.asyncio
     async def test_event_listing_shows_warning_when_accounts_lookup_fails(self, client):
-        from aws_health_mcp.server.formatters import format_events_batch
+        from operational_event_insights_mcp.server.formatters import format_events_batch
 
         client._client.describe_event_details.return_value = {
             "successfulSet": [
@@ -1112,7 +1112,7 @@ class TestPartialResults:
 
     @pytest.mark.asyncio
     async def test_event_listing_has_no_warning_when_everything_succeeds(self, client):
-        from aws_health_mcp.server.formatters import format_events_batch
+        from operational_event_insights_mcp.server.formatters import format_events_batch
 
         client._client.describe_event_details.return_value = {
             "successfulSet": [
@@ -1138,7 +1138,7 @@ class TestPartialResults:
 class TestToolFailureReporting:
     @pytest.fixture(autouse=True)
     def mock_health_client(self):
-        with patch("aws_health_mcp.server.server.health_client") as mock:
+        with patch("operational_event_insights_mcp.server.server.health_client") as mock:
             self.mock_client = mock
             yield mock
 
@@ -1152,7 +1152,7 @@ class TestToolFailureReporting:
 
         self.mock_client.paginate = AsyncMock(return_value=[{"arn": "arn:evt:1"}])
         self.mock_client.find_entities_for_values = failing
-        from aws_health_mcp.server.server import find_events_for_resources
+        from operational_event_insights_mcp.server.server import find_events_for_resources
 
         with pytest.raises(ToolError, match="Could not finish searching"):
             await find_events_for_resources(["i-123"])
@@ -1172,7 +1172,7 @@ class TestToolFailureReporting:
         self.mock_client.get_event_descriptions_batched = AsyncMock(
             return_value={"arn:evt:1": "Instance degraded"}
         )
-        from aws_health_mcp.server.server import find_events_for_resources
+        from operational_event_insights_mcp.server.server import find_events_for_resources
 
         result = await find_events_for_resources(["i-123"])
         assert "Instance degraded" in result
@@ -1183,7 +1183,7 @@ class TestToolFailureReporting:
         """A raised ToolError becomes isError=True on the wire; a returned string does not."""
         from mcp.shared.memory import create_connected_server_and_client_session
 
-        from aws_health_mcp.server.server import mcp
+        from operational_event_insights_mcp.server.server import mcp
 
         self.mock_client.check_org_health_access = AsyncMock(return_value=(True, None))
         self.mock_client.get_affected_accounts = AsyncMock(side_effect=RuntimeError("throttled"))
@@ -1198,7 +1198,7 @@ class TestToolFailureReporting:
     async def test_no_access_reaches_the_client_as_is_error(self):
         from mcp.shared.memory import create_connected_server_and_client_session
 
-        from aws_health_mcp.server.server import mcp
+        from operational_event_insights_mcp.server.server import mcp
 
         self.mock_client.check_health_api_access = AsyncMock(
             return_value=(False, "No subscription")
@@ -1216,14 +1216,14 @@ class TestServiceResolutionColdStart:
 
     @pytest.fixture
     def client(self):
-        from aws_health_mcp.server.client import HealthClient
+        from operational_event_insights_mcp.server.client import HealthClient
 
         c = HealthClient()
         c._client = MagicMock()
         return c
 
     def test_service_candidates(self):
-        from aws_health_mcp.server.formatters import service_candidates
+        from operational_event_insights_mcp.server.formatters import service_candidates
 
         assert service_candidates("EC2") == ["EC2"]
         assert service_candidates("Kinesis Video") == ["KINESIS_VIDEO", "KINESISVIDEO"]
@@ -1270,9 +1270,9 @@ class TestServiceResolutionColdStart:
 
     @pytest.mark.asyncio
     async def test_resolve_service_skips_the_full_scan_when_probe_confirms(self):
-        from aws_health_mcp.server.server import _resolve_service
+        from operational_event_insights_mcp.server.server import _resolve_service
 
-        with patch("aws_health_mcp.server.server.health_client") as hc:
+        with patch("operational_event_insights_mcp.server.server.health_client") as hc:
             hc.cached_services = MagicMock(return_value=None)
             hc.confirm_service = AsyncMock(return_value="EC2")
             hc.get_known_services = AsyncMock()
@@ -1282,9 +1282,9 @@ class TestServiceResolutionColdStart:
 
     @pytest.mark.asyncio
     async def test_resolve_service_falls_back_to_full_list_for_unconfirmed_names(self):
-        from aws_health_mcp.server.server import _resolve_service
+        from operational_event_insights_mcp.server.server import _resolve_service
 
-        with patch("aws_health_mcp.server.server.health_client") as hc:
+        with patch("operational_event_insights_mcp.server.server.health_client") as hc:
             hc.cached_services = MagicMock(return_value=None)
             hc.confirm_service = AsyncMock(return_value=None)
             hc.get_known_services = AsyncMock(return_value=KNOWN_SERVICES)
@@ -1295,9 +1295,9 @@ class TestServiceResolutionColdStart:
 
     @pytest.mark.asyncio
     async def test_resolve_service_does_not_probe_once_the_list_is_cached(self):
-        from aws_health_mcp.server.server import _resolve_service
+        from operational_event_insights_mcp.server.server import _resolve_service
 
-        with patch("aws_health_mcp.server.server.health_client") as hc:
+        with patch("operational_event_insights_mcp.server.server.health_client") as hc:
             hc.cached_services = MagicMock(return_value=KNOWN_SERVICES)
             hc.confirm_service = AsyncMock()
             hc.get_known_services = AsyncMock(return_value=KNOWN_SERVICES)

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0
 
 - Initial publication in `support-solutions-aws`.
 - README restructured as an implementation guide: overview and value, use cases and

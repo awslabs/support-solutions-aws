@@ -2,7 +2,7 @@
 
 ```
 operational-event-insights-mcp-server-on-aws/
-├── aws_health_mcp/
+├── operational_event_insights_mcp/
 │   └── server/
 │       ├── __init__.py           # Package initialization
 │       ├── __main__.py           # Entry point and logging setup

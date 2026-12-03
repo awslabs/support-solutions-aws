@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "aws-health": {
+    "operational-event-insights": {
       "command": "python",
-      "args": ["-m", "aws_health_mcp.server"],
+      "args": ["-m", "operational_event_insights_mcp.server"],
       "env": {
         "AWS_PROFILE": "default",
         "LOG_LEVEL": "WARNING"

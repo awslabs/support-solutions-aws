@@ -1,6 +1,6 @@
 [project]
-name = "aws-health-mcp-server"
-version = "2.1.1"
+name = "operational-event-insights-mcp-server"
+version = "1.0.0"
 description = "Read-only sample MCP server for querying AWS Health events and service status"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -40,7 +40,7 @@ dev = [
 ]
 
 [project.scripts]
-aws-health-mcp-server = "aws_health_mcp.server.__main__:main"
+operational-event-insights-mcp-server = "operational_event_insights_mcp.server.__main__:main"
 
 [project.urls]
 Homepage = "https://github.com/awslabs/support-solutions-aws/tree/main/Operations/operational-event-insights-mcp-server-on-aws"
@@ -54,10 +54,10 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["aws_health_mcp*"]
+include = ["operational_event_insights_mcp*"]
 
 [tool.setuptools.package-data]
-"aws_health_mcp.server" = ["*.json", "*.yaml", "*.yml"]
+"operational_event_insights_mcp.server" = ["*.json", "*.yaml", "*.yml"]
 
 [tool.black]
 line-length = 100
@@ -101,7 +101,7 @@ python_classes = ["Test*"]
 python_functions = ["test_*"]
 
 [tool.coverage.run]
-source = ["aws_health_mcp"]
+source = ["operational_event_insights_mcp"]
 omit = ["*/tests/*", "*/test_*"]
 
 [tool.coverage.report]

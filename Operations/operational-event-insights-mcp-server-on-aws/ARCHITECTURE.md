@@ -10,7 +10,7 @@ flowchart TB
         LLM["AI assistant"]
     end
 
-    subgraph Server["aws-health-mcp-server"]
+    subgraph Server["operational-event-insights-mcp-server"]
         direction TB
         Tools["server.py<br/>18 read-only tools<br/>(ToolAnnotations: readOnlyHint)"]
         Fmt["formatters.py<br/>service-name resolution<br/>markdown + partial-result footer"]

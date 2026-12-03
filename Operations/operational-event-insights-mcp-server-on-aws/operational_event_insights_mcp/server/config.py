@@ -32,13 +32,13 @@ class Config:
     SERVICE_LIST_TTL: int = int(os.getenv("SERVICE_LIST_TTL", "86400"))  # 24 hours
 
     # Server Configuration
-    SERVER_NAME: str = os.getenv("SERVER_NAME", "aws-health")
-    SERVER_VERSION: str = "2.1.1"
+    SERVER_NAME: str = os.getenv("SERVER_NAME", "operational-event-insights")
+    SERVER_VERSION: str = "1.0.0"
 
     @classmethod
     def get_config_dir(cls) -> Path:
         """Get configuration directory."""
-        config_dir = Path.home() / ".aws-health-mcp"
+        config_dir = Path.home() / ".operational-event-insights-mcp"
         config_dir.mkdir(exist_ok=True)
         return config_dir
 

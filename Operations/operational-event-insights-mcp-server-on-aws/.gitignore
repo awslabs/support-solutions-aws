@@ -51,7 +51,7 @@ Thumbs.db
 # Logs
 *.log
 logs/
-.aws-health-mcp/
+.operational-event-insights-mcp/
 
 # Testing
 .pytest_cache/
