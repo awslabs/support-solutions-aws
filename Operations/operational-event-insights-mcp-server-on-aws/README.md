@@ -7,9 +7,7 @@ Ask your AI assistant what AWS is telling you about your account: open incidents
 > security and quality control practices and standards, as well as the laws, rules, and
 > regulations that govern you and your content.
 
-> **Not for production use as-is:** This is sample code for demonstration purposes only. Work with
-> your security and legal teams to meet your organizational security, regulatory, and compliance
-> requirements before any deployment.
+> This is sample code, for non-production usage. You should work with your security and legal teams to meet your organizational security, regulatory and compliance requirements before deployment.
 
 **Contents:** [Overview](#overview) · [Use cases](#use-cases) · [Architecture](#architecture) · [Implementation guide](#implementation-guide) · [Tool reference](#tool-reference) · [Safe by design](#safe-by-design) · [Regions and availability](#regions-and-availability) · [Errors and partial results](#errors-and-partial-results) · [Troubleshooting](#troubleshooting) · [Cost](#cost) · [Development](#development)
 
@@ -145,29 +143,11 @@ Add the server to your MCP client's config file:
 - **Kiro:** `~/.kiro/settings/mcp.json`
 - **Amazon Q CLI:** `~/.aws/amazonq/mcp.json`
 
-**Option A: `uvx` from PyPI (recommended).** `uvx` caches the package, so use `@latest` to pick up new releases.
-
-```json
-{
-  "mcpServers": {
-    "operational-event-insights": {
-      "command": "uvx",
-      "args": ["operational-event-insights-mcp-server@latest"],
-      "env": { "AWS_PROFILE": "aws-health" }
-    }
-  }
-}
-```
-
-**Option B: `pip`.**
+Clone this repository and point your MCP client at the solution folder. You need [uv](https://docs.astral.sh/uv/) installed.
 
 ```bash
-pip install operational-event-insights-mcp-server
+git clone https://github.com/awslabs/support-solutions-aws.git
 ```
-
-then use `"command": "operational-event-insights-mcp-server"` (with no `args`) in the config above.
-
-**Option C: from a local clone.**
 
 ```json
 {
@@ -355,8 +335,6 @@ Failures are reported, never turned into an empty answer:
 
 **`ExpiredToken` / credential errors** — Refresh your credentials, or use a named profile (Step 3). `check_health_access` shows what the server sees.
 
-**Still on an old version with `uvx`** — `uvx` caches packages; use `operational-event-insights-mcp-server@latest` or run `uvx --refresh operational-event-insights-mcp-server` once.
-
 **Server not starting** — Check the MCP client logs. Common issues:
 - Wrong Python path in config (use the full `.venv/bin/python` path)
 - Missing dependencies (run `pip install -e .` in the venv)
@@ -381,7 +359,6 @@ The tests run offline and need no AWS credentials.
 The server creates no AWS resources, so there is nothing to delete in your account. To remove it:
 
 - Delete the `operational-event-insights` entry from your MCP client configuration.
-- If you installed it with `pip`, run `pip uninstall operational-event-insights-mcp-server`. `uvx` runs need no uninstall; `uvx cache clean` frees the cached package.
 - Delete the `~/.operational-event-insights-mcp` directory if it exists (the server uses it for optional local configuration).
 - If you created a dedicated IAM role or profile for it in [Step 2](#step-2-grant-read-only-permissions), delete that too.
 
