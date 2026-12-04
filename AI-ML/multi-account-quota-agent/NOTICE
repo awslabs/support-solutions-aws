@@ -1,0 +1,16 @@
+Multi-Account Quota Agent on AWS
+
+Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+Licensed under the MIT No Attribution License (MIT-0). See the LICENSE file at the root of the repository that holds
+this solution.
+
+This product includes third-party software. The packages, versions and licenses are listed in
+THIRD-PARTY-LICENSES, generated from the dependency lockfiles.
+
+Packages under licenses with conditions beyond attribution (reached through the build and test tooling or as
+unmodified dependencies; not copied into this solution):
+  axe-core 4.12.1 (MPL-2.0; frontend build or bundle)
+  case 1.6.3 ((MIT OR GPL-3.0-or-later); build and test)
+  certifi 2026.10.18 (Mozilla Public License 2.0 (MPL 2.0); runtime (Lambda bundle))
+  harmony-reflect 1.6.2 ((Apache-2.0 OR MPL-1.1); frontend build or bundle)
+  node-forge 1.4.0 ((BSD-3-Clause OR GPL-2.0); frontend build or bundle)

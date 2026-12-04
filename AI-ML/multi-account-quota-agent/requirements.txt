@@ -1,0 +1,11 @@
+# Python packages for the unit tests and the verification scripts, pinned to the versions this sample was tested with.
+# Install into a virtual environment:  python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+# The runtime pins of the Lambda bundle are in source/lambda/services/quotaIntelligenceAgent/requirements.txt.
+-r source/lambda/services/quotaIntelligenceAgent/requirements.txt
+moto==5.2.3
+pytest==9.1.1
+pytest-asyncio==1.4.0
+pytest-cov==7.1.0
+pytest-mock==3.16.0
+requests==2.34.2
+cfn-lint==1.57.2

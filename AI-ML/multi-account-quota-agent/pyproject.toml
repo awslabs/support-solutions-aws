@@ -1,0 +1,15 @@
+# Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+# SPDX-License-Identifier: MIT-0
+
+# Metadata and tool settings for the solution as a whole. This is sample code: it is not published to a package index.
+[project]
+name = "sample-service-quota-agent"
+version = "1.1.0"
+description = "Sample: an agent for AWS service quotas (Strands Agents SDK and Amazon Bedrock) with audit trail and multi-account reads"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT-0" }
+classifiers = ["Private :: Do Not Upload"]
+
+[tool.bandit]
+exclude_dirs = ["node_modules", "cdk.out", "build", "tests"]

@@ -1,0 +1,79 @@
+[
+  {
+    "code": "ValidationException",
+    "message": "The provided model identifier is invalid.",
+    "reason": "invalid_model_id",
+    "operation": "Converse",
+    "note": "Captured on 2026-10-13 with direct Converse calls. Amazon Bedrock gave this one text both for a geography prefix that does not belong to the Region (eu., au. and apac. ids from us-east-1, a us. id from eu-west-1, an apac. id from ap-southeast-2) and for ids that do not exist (not-a-real.model-id, gpt-4)."
+  },
+  {
+    "code": "ValidationException",
+    "message": "Invocation of model ID anthropic.claude-sonnet-4-6 with on-demand throughput isn\u2019t supported. Retry your request with the ID or ARN of an inference profile that contains this model.",
+    "reason": "needs_inference_profile",
+    "operation": "Converse",
+    "note": "Captured on 2026-10-13 in us-east-1 with a direct Converse call that used the bare model id, without a profile prefix."
+  },
+  {
+    "code": "ValidationException",
+    "message": "Invocation of model ID anthropic.claude-haiku-4-5-20251001-v1:0 with on-demand throughput isn\u2019t supported. Retry your request with the ID or ARN of an inference profile that contains this model.",
+    "reason": "needs_inference_profile",
+    "operation": "Converse",
+    "note": "Captured on 2026-10-13 in us-east-1 with a direct Converse call that used the bare model id, without a profile prefix."
+  },
+  {
+    "code": "ValidationException",
+    "message": "Invocation of model ID anthropic.claude-sonnet-5 with on-demand throughput isn\u2019t supported. Retry your request with the ID or ARN of an inference profile that contains this model.",
+    "reason": "needs_inference_profile",
+    "operation": "Converse",
+    "note": "Captured on 2026-10-13 in us-east-1 with a direct Converse call that used the bare model id, without a profile prefix."
+  },
+  {
+    "code": "ValidationException",
+    "message": "Invocation of model ID meta.llama3-1-8b-instruct-v1:0 with on-demand throughput isn\u2019t supported. Retry your request with the ID or ARN of an inference profile that contains this model.",
+    "reason": "needs_inference_profile",
+    "operation": "Converse",
+    "note": "Captured on 2026-10-13 in us-east-1 with a direct Converse call that used the bare model id and carried a tool configuration."
+  },
+  {
+    "code": "ValidationException",
+    "message": "Invocation of model ID amazon.nova-pro-v1:0 with on-demand throughput isn\u2019t supported. Retry your request with the ID or ARN of an inference profile that contains this model.",
+    "reason": "needs_inference_profile",
+    "operation": "Converse",
+    "note": "Captured on 2026-10-13 in eu-west-1 with a direct Converse call that used the bare model id. The same bare id answered in us-east-1 and ap-southeast-2, so the answer depends on the Region."
+  },
+  {
+    "code": "ResourceNotFoundException",
+    "message": "This model version has reached the end of its life. Please refer to the AWS documentation for more details.",
+    "reason": "model_not_found",
+    "operation": "Converse",
+    "note": "Captured on 2026-10-13 in us-east-1 with direct Converse calls for five models past their end of life, for example anthropic.claude-3-sonnet-20240229-v1:0, cohere.command-r-plus-v1:0 and amazon.titan-text-express-v1."
+  },
+  {
+    "code": "ResourceNotFoundException",
+    "message": "Access denied. This Model is marked by provider as Legacy and you have not been actively using the model in the last 30 days. Please upgrade to an active model on Amazon Bedrock",
+    "reason": "model_legacy",
+    "operation": "Converse",
+    "note": "Captured on 2026-10-13 in us-east-1 with a direct Converse call for ai21.jamba-1-5-large-v1:0. Only the text tells this answer apart from the end of life answer, which has the same code."
+  },
+  {
+    "code": "ValidationException",
+    "message": "This action doesn't support the model that you provided. Try again with a supported text or chat model.",
+    "reason": "model_rejected_request",
+    "operation": "Converse",
+    "note": "Captured on 2026-10-13 in us-east-1 with a direct Converse call for amazon.titan-embed-text-v2:0, an embedding model."
+  },
+  {
+    "code": "ValidationException",
+    "message": "This model doesn't support tool use.",
+    "reason": "tool_use_unsupported",
+    "operation": "Converse",
+    "note": "Captured on 2026-10-13 in us-east-1 with direct Converse calls that carried a tool configuration, for mistral.mistral-7b-instruct-v0:2, mistral.mixtral-8x7b-instruct-v0:1, meta.llama3-70b-instruct-v1:0 and meta.llama3-8b-instruct-v1:0."
+  },
+  {
+    "code": "ValidationException",
+    "message": "The model returned the following errors: `temperature` is deprecated for this model.",
+    "reason": "model_rejected_request",
+    "operation": "Converse",
+    "note": "Captured on 2026-10-13 in us-east-1 with a direct Converse call for global.anthropic.claude-haiku-5-5 with a temperature set."
+  }
+]

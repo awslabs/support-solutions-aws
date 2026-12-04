@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<!--
+  Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+  SPDX-License-Identifier: MIT-0
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
+  <meta name="theme-color" content="#232f3e" />
+  <meta name="description" content="An AI agent that reads your Service Quotas and CloudWatch usage, answers questions about them and runs a five-step check." />
+  <title>Multi-Account Quota Agent - Agentic quota intelligence</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23232f3e'/%3E%3Cpath d='M8.22 23.78A11 11 0 1 1 23.78 23.78' fill='none' stroke='%23fff' stroke-opacity='.4' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M8.22 23.78A11 11 0 1 1 24.9 9.53' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M16 16L22.47 11.3' fill='none' stroke='%23f90' stroke-width='2.5' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23f90'/%3E%3C/svg%3E" />
+  <style>
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+    body { margin: 0; }
+    #root { min-height: 100vh; }
+  </style>
+</head>
+<body>
+  <script>
+    // Apply the saved or system color mode before the first paint so dark mode does not flash white. Mirrors src/lib/theme.js.
+    (function () {
+      try {
+        var saved = window.localStorage.getItem('qs_mode');
+        var dark = saved === 'dark' || (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) document.body.classList.add('awsui-dark-mode');
+      } catch (e) { /* the app applies the mode once it loads */ }
+    })();
+  </script>
+  <noscript>Multi-Account Quota Agent requires JavaScript.</noscript>
+  <div id="root"></div>
+</body>
+</html>

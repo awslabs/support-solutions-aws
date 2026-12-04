@@ -1,0 +1,5 @@
+# Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+# SPDX-License-Identifier: MIT-0
+templates:
+  - spoke/service-quota-agent-spoke.template.yaml
+  - spoke/service-quota-agent-org-onboarding.template.yaml

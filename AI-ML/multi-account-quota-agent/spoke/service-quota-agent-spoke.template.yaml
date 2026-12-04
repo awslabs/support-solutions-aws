@@ -1,0 +1,282 @@
+# Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+# SPDX-License-Identifier: MIT-0
+
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Multi-Account Quota Agent spoke role. Deploy it in every AWS account that the Multi-Account Quota Agent hub should read quotas from. It creates one
+  IAM role that only the hub agent (and, optionally, the hub fleet scanner) can assume, with the matching external id,
+  and with read-only permissions.
+
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label:
+          default: Hub account (shown in the hub stack outputs and in the response of the account registration)
+        Parameters:
+          - HubAccountId
+          - HubAgentRoleArn
+          - HubScannerRoleArn
+          - ExternalId
+      - Label:
+          default: Options
+        Parameters:
+          - SpokeRoleName
+          - TrustMode
+          - AllowIncreaseRequests
+          - IncreaseRegions
+          - EnableTrustedAdvisor
+          - EnableLogsInsights
+          - EnableCloudTrailLookup
+
+Parameters:
+  HubAccountId:
+    Type: String
+    Description: 12-digit id of the account that runs Multi-Account Quota Agent.
+    AllowedPattern: ^[0-9]{12}$
+    ConstraintDescription: Must be a 12-digit AWS account id.
+  HubAgentRoleArn:
+    Type: String
+    Description: ARN of the agent role in the hub account (stack output AgentRoleArn).
+    AllowedPattern: ^arn:aws[a-z-]*:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$
+    ConstraintDescription: Must be the ARN of an IAM role.
+  HubScannerRoleArn:
+    Type: String
+    Description: ARN of the fleet scanner role in the hub account (stack output ScannerRoleArn). Leave empty to exclude the scheduled scan.
+    Default: ""
+    AllowedPattern: ^$|^arn:aws[a-z-]*:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$
+    ConstraintDescription: Must be empty or the ARN of an IAM role.
+  ExternalId:
+    Type: String
+    NoEcho: true
+    Description: External id returned once when the account is registered in Multi-Account Quota Agent. The hub must present it to assume the role.
+    MinLength: 16
+    MaxLength: 1224
+    AllowedPattern: ^[A-Za-z0-9+=,.@:/_-]+$
+    ConstraintDescription: "At least 16 characters from A-Z a-z 0-9 + = , . @ : / _ -"
+  SpokeRoleName:
+    Type: String
+    Description: Name of the role. Must match SPOKE_ROLE_NAME of the hub (ServiceQuotaAgentSpokeRole unless changed there).
+    Default: ServiceQuotaAgentSpokeRole
+    AllowedPattern: ^[A-Za-z0-9+=,.@_-]{1,64}$
+  TrustMode:
+    Type: String
+    Description: >-
+      RoleArn: trust the two hub roles by exact ARN (default). PrincipalArnCondition: trust the hub account and require
+      the hub role ARNs through aws:PrincipalArn, which does not turn the ARN into a role id the way an exact Principal
+      does; use it for fleets.
+    Default: RoleArn
+    AllowedValues: [RoleArn, PrincipalArnCondition]
+  AllowIncreaseRequests:
+    Type: String
+    Description: Let the hub submit quota increase requests in this account. Read-only when false.
+    Default: "false"
+    AllowedValues: ["true", "false"]
+  IncreaseRegions:
+    Type: String
+    Description: >-
+      Comma-separated Regions, without spaces, in which the hub may submit quota increase requests in this account, for
+      example us-east-1,eu-west-1. Used only when AllowIncreaseRequests is true. Empty means the Region of this stack only.
+      The role is global, so list every Region that you registered for this account in Multi-Account Quota Agent.
+    Default: ""
+    AllowedPattern: ^[a-z0-9,-]{0,600}$
+    ConstraintDescription: Must be empty or a comma-separated list of Region names without spaces.
+  EnableTrustedAdvisor:
+    Type: String
+    Description: Allow reading Trusted Advisor service limit checks (needs a support plan that allows the AWS Support API to return data).
+    Default: "true"
+    AllowedValues: ["true", "false"]
+  EnableLogsInsights:
+    Type: String
+    Description: Allow the hub to run CloudWatch Logs Insights queries on the log groups of this account (used by the throttle analysis tool). The fleet onboarding template sets it to false unless you ask for diagnostic reads.
+    Default: "true"
+    AllowedValues: ["true", "false"]
+  EnableCloudTrailLookup:
+    Type: String
+    Description: Allow the hub to look up CloudTrail management events of the last 90 days in this account (used by the event correlation tool). The fleet onboarding template sets it to false unless you ask for diagnostic reads.
+    Default: "true"
+    AllowedValues: ["true", "false"]
+
+Conditions:
+  TrustHubScanner: !Not [!Equals [!Ref HubScannerRoleArn, ""]]
+  IncreaseAllowed: !Equals [!Ref AllowIncreaseRequests, "true"]
+  IncreaseRegionsSet: !Not [!Equals [!Ref IncreaseRegions, ""]]
+  TrustedAdvisorEnabled: !Equals [!Ref EnableTrustedAdvisor, "true"]
+  TrustByPrincipalArn: !Equals [!Ref TrustMode, PrincipalArnCondition]
+  LogsInsightsEnabled: !Equals [!Ref EnableLogsInsights, "true"]
+  CloudTrailLookupEnabled: !Equals [!Ref EnableCloudTrailLookup, "true"]
+
+Resources:
+  SpokeRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      guard:
+        SuppressedRules:
+          - IAM_NO_INLINE_POLICY_CHECK
+    Properties:
+      RoleName: !Ref SpokeRoleName
+      Description: Read-only access for the Multi-Account Quota Agent hub. Sessions carry the Multi-Account Quota Agent user in the session name and in the qs-actor tag.
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          # TrustMode switches the shape of both trust statements. RoleArn (default) names the two hub roles as the
+          # Principal. IAM stores an exact role ARN in a Principal as a role id, so a spoke stops trusting a hub role that
+          # is deleted and created again under the same name. PrincipalArnCondition trusts the hub account and requires
+          # the hub role ARNs through aws:PrincipalArn, which is evaluated when the role is assumed. It is meant for
+          # fleets (see docs/ORGANIZATIONS.md); the shape is designed from the IAM documentation, and a check of it was partly
+          # run on AWS on 2026-10-13, in a sandbox organization with one member account (the Security notes there say what
+          # was not tested).
+          - !If
+            - TrustByPrincipalArn
+            - Sid: AssumeWithExternalId
+              Effect: Allow
+              Principal:
+                AWS: !Sub "arn:${AWS::Partition}:iam::${HubAccountId}:root"
+              Action: sts:AssumeRole
+              Condition:
+                StringEquals:
+                  sts:ExternalId: !Ref ExternalId
+                  aws:PrincipalAccount: !Ref HubAccountId
+                ArnEquals:
+                  aws:PrincipalArn: !If
+                    - TrustHubScanner
+                    - [!Ref HubAgentRoleArn, !Ref HubScannerRoleArn]
+                    - [!Ref HubAgentRoleArn]
+            - Sid: AssumeWithExternalId
+              Effect: Allow
+              Principal:
+                AWS: !If
+                  - TrustHubScanner
+                  - [!Ref HubAgentRoleArn, !Ref HubScannerRoleArn]
+                  - [!Ref HubAgentRoleArn]
+              Action: sts:AssumeRole
+              Condition:
+                StringEquals:
+                  sts:ExternalId: !Ref ExternalId
+                  aws:PrincipalAccount: !Ref HubAccountId
+          # STS authorizes session tags as a separate action, sts:TagSession, and the sts:ExternalId condition key is
+          # only evaluated for AssumeRole. Putting both actions behind the ExternalId condition makes every AssumeRole
+          # that passes tags fail with "not authorized to perform sts:TagSession". TagSession grants nothing by itself
+          # (the caller still has to pass the statement above), and the tag keys are limited to the two Multi-Account Quota Agent keys.
+          - !If
+            - TrustByPrincipalArn
+            - Sid: AllowServiceQuotaAgentSessionTags
+              Effect: Allow
+              Principal:
+                AWS: !Sub "arn:${AWS::Partition}:iam::${HubAccountId}:root"
+              Action: sts:TagSession
+              Condition:
+                StringEquals:
+                  aws:PrincipalAccount: !Ref HubAccountId
+                ArnEquals:
+                  aws:PrincipalArn: !If
+                    - TrustHubScanner
+                    - [!Ref HubAgentRoleArn, !Ref HubScannerRoleArn]
+                    - [!Ref HubAgentRoleArn]
+                ForAllValues:StringEquals:
+                  aws:TagKeys:
+                    - qs-actor
+                    - qs-correlation
+            - Sid: AllowServiceQuotaAgentSessionTags
+              Effect: Allow
+              Principal:
+                AWS: !If
+                  - TrustHubScanner
+                  - [!Ref HubAgentRoleArn, !Ref HubScannerRoleArn]
+                  - [!Ref HubAgentRoleArn]
+              Action: sts:TagSession
+              Condition:
+                StringEquals:
+                  aws:PrincipalAccount: !Ref HubAccountId
+                ForAllValues:StringEquals:
+                  aws:TagKeys:
+                    - qs-actor
+                    - qs-correlation
+      # The policy is inline on purpose. It belongs to exactly this one role, which has a fixed name made for this
+      # solution, and no other principal uses it. It is not shared. A managed policy would add permissions to create
+      # and attach policies to the deployer and to the role that deploys this template as a StackSet.
+      Policies:
+        - PolicyName: ServiceQuotaAgentReadOnly
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ServiceQuotasRead
+                Effect: Allow
+                Action:
+                  - servicequotas:Get*
+                  - servicequotas:List*
+                Resource: "*"
+              - Sid: CloudWatchRead
+                Effect: Allow
+                Action:
+                  - cloudwatch:GetMetricData
+                  - cloudwatch:GetMetricStatistics
+                  - cloudwatch:ListMetrics
+                Resource: "*"
+              - Sid: ResourceCountsForWhatIf
+                Effect: Allow
+                Action:
+                  - ec2:DescribeInstances
+                  - ec2:DescribeInstanceTypes
+                  - ec2:DescribeVolumes
+                  - ec2:DescribeVpcs
+                  - ec2:DescribeSubnets
+                  - ec2:DescribeSecurityGroups
+                  - ec2:DescribeNetworkInterfaces
+                  - ec2:DescribeAddresses
+                  - ec2:DescribeNatGateways
+                  - ec2:DescribeInternetGateways
+                  - elasticloadbalancing:Describe*
+                Resource: "*"
+              # The two diagnostic reads below are the widest in this role (all log groups, 90 days of management events),
+              # so a fleet rollout can switch them off with EnableLogsInsights and EnableCloudTrailLookup.
+              - !If
+                - CloudTrailLookupEnabled
+                - Sid: CloudTrailLookup
+                  Effect: Allow
+                  Action: cloudtrail:LookupEvents
+                  Resource: "*"
+                - !Ref AWS::NoValue
+              - !If
+                - LogsInsightsEnabled
+                - Sid: ThrottleEventQueries
+                  Effect: Allow
+                  Action:
+                    - logs:DescribeLogGroups
+                    - logs:StartQuery
+                    - logs:GetQueryResults
+                    - logs:StopQuery
+                  Resource: "*"
+                - !Ref AWS::NoValue
+              - !If
+                - TrustedAdvisorEnabled
+                - Sid: TrustedAdvisorServiceLimits
+                  Effect: Allow
+                  Action:
+                    - support:DescribeTrustedAdvisorChecks
+                    - support:DescribeTrustedAdvisorCheckResult
+                  Resource: "*"
+                - !Ref AWS::NoValue
+              - !If
+                - IncreaseAllowed
+                - Sid: RequestQuotaIncrease
+                  Effect: Allow
+                  Action: servicequotas:RequestServiceQuotaIncrease
+                  # The action supports resource-level permissions on the quota resource type: the quotas of this account.
+                  # The Region is limited by the condition, because the role is global.
+                  Resource: !Sub arn:${AWS::Partition}:servicequotas:*:${AWS::AccountId}:*/*
+                  Condition:
+                    StringEquals:
+                      aws:RequestedRegion: !If
+                        - IncreaseRegionsSet
+                        - !Split [",", !Ref IncreaseRegions]
+                        - [!Ref "AWS::Region"]
+                - !Ref AWS::NoValue
+      Tags:
+        - Key: Project
+          Value: ServiceQuotaAgent
+
+Outputs:
+  SpokeRoleArn:
+    Description: Role that the Multi-Account Quota Agent hub assumes in this account.
+    Value: !GetAtt SpokeRole.Arn

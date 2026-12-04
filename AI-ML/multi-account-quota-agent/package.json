@@ -1,0 +1,31 @@
+{
+  "name": "service-quota-agent",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Multi-Account Quota Agent on AWS watches AWS service quotas, forecasts exhaustion and records an audit trail",
+  "license": "MIT-0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "install:all": "npm ci --prefix source/resources && npm ci --prefix frontend",
+    "build": "npm run build --prefix frontend && npm run build --prefix source/resources",
+    "test": "npm run test:cdk && npm run test:frontend && npm run test:python",
+    "test:cdk": "npm test --prefix source/resources",
+    "test:frontend": "CI=true npm test --prefix frontend",
+    "test:python": "cd source/lambda/services/quotaIntelligenceAgent && python3 -m pytest",
+    "synth": "npm run synth --prefix source/resources --",
+    "deploy": "npm run deploy --prefix source/resources --",
+    "destroy": "npm run destroy --prefix source/resources --",
+    "lint": "eslint source/resources/bin source/resources/lib source/resources/__tests__",
+    "format": "prettier --write \"source/resources/{bin,lib,__tests__}/**/*.ts\""
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.2",
+    "eslint": "^9.39.2",
+    "eslint-config-prettier": "^10.1.8",
+    "prettier": "^3.7.4",
+    "typescript": "5.9.3",
+    "typescript-eslint": "^8.51.0"
+  }
+}

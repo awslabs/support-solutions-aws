@@ -1,0 +1,242 @@
+/*
+ * Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+ * SPDX-License-Identifier: MIT-0
+ */
+/*
+  Layout for the Chat page and the Markdown elements that Cloudscape has no component for.
+  No color is hard-coded here: text inherits the chat bubble color, and the subtle lines are drawn with
+  currentColor at a low opacity, so they follow light and dark mode automatically.
+*/
+
+/* Only this region scrolls, so the prompt input below it is always reachable.
+   The padding leaves room for the focus ring; the negative margin keeps the content aligned. */
+.region {
+  box-sizing: border-box;
+  block-size: 60vh;
+  min-block-size: 320px;
+  overflow-y: auto;
+  padding: 4px;
+  margin: -4px;
+}
+
+/* The welcome content (.empty) sits in the middle of the empty region. Auto margins (unlike
+   justify-content) never push the top of the content out of reach when the region is too short. */
+.regionEmpty {
+  display: flex;
+  flex-direction: column;
+}
+
+.empty {
+  margin-block: auto;
+}
+
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.row {
+  display: flex;
+  min-inline-size: 0;
+}
+
+.rowEnd {
+  justify-content: flex-end;
+}
+
+/* Constrain the width of a bubble, so a long message does not span the whole page. */
+.cell {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.cellIncoming {
+  max-inline-size: 92%;
+}
+
+.cellOutgoing {
+  max-inline-size: 78%;
+}
+
+/* On small screens the bubbles use the full width. */
+@media (max-width: 600px) {
+  .cellIncoming,
+  .cellOutgoing {
+    max-inline-size: 100%;
+  }
+}
+
+.userText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* Line the copy icon up with the text column of the reply. */
+  margin-inline-start: -6px;
+}
+
+.trace {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* ---------- Markdown ---------- */
+
+.markdown {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-inline-size: 0;
+  overflow-wrap: break-word;
+}
+
+.markdown > * {
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.markdown p {
+  margin: 0;
+}
+
+.markdown ul,
+.markdown ol {
+  margin: 0;
+  padding-inline-start: 24px;
+}
+
+.markdown li + li {
+  margin-block-start: 4px;
+}
+
+/* A list item can hold several blocks (paragraphs, code, nested lists). */
+.markdown li > * + *,
+.markdown li > ul,
+.markdown li > ol {
+  margin-block-start: 4px;
+}
+
+/* Task list items (classes from remark-gfm) show a checkbox in place of the bullet. */
+.markdown :global(.task-list-item) {
+  list-style: none;
+}
+
+.markdown :global(.task-list-item) > input[type='checkbox'] {
+  margin-block: 0;
+  margin-inline: -20px 8px;
+  vertical-align: middle;
+}
+
+.heading {
+  margin-block-start: 8px;
+}
+
+.heading:first-child {
+  margin-block-start: 0;
+}
+
+.markdown blockquote {
+  position: relative;
+  padding-inline-start: 16px;
+}
+
+.markdown blockquote::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.35;
+}
+
+.markdown hr {
+  block-size: 1px;
+  border: 0;
+  background: currentColor;
+  opacity: 0.2;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  max-inline-size: 100%;
+}
+
+/* Scoped to the class on the Markdown table: the code block component renders its own table. */
+.table {
+  /* Size to the content like a GitHub table, but never wider than the bubble. */
+  inline-size: max-content;
+  max-inline-size: 100%;
+  border-collapse: collapse;
+}
+
+/* A column alignment from the Markdown arrives as an inline text-align style, which wins over text-align here. */
+.table th,
+.table td {
+  position: relative;
+  padding: 8px 12px;
+  text-align: start;
+  vertical-align: top;
+}
+
+.table th {
+  font-weight: 700;
+  vertical-align: bottom;
+}
+
+/* Row dividers: a line in the text color at low opacity (opacity does not touch the cell text). */
+.table th::after,
+.table td::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 1px;
+  background: currentColor;
+  opacity: 0.15;
+}
+
+.table th::after {
+  block-size: 2px;
+  opacity: 0.3;
+}
+
+.table tbody tr:last-child td::after {
+  display: none;
+}
+
+.codeBlock {
+  min-inline-size: 0;
+}
+
+/* Windows high contrast and other forced-color modes replace background colors, so the lines above become borders. */
+@media (forced-colors: active) {
+  .markdown hr {
+    border-block-start: 1px solid CanvasText;
+  }
+
+  .markdown blockquote {
+    border-inline-start: 3px solid CanvasText;
+  }
+
+  .markdown blockquote::before {
+    display: none;
+  }
+
+  .table th,
+  .table td {
+    border-block-end: 1px solid CanvasText;
+  }
+
+  .table th::after,
+  .table td::after {
+    display: none;
+  }
+}

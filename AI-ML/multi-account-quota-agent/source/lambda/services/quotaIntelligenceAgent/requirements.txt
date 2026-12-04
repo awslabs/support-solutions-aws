@@ -1,0 +1,7 @@
+# Runtime dependencies of the Lambda bundle, pinned so a rebuild cannot change behaviour.
+# strands-agents is pinned to 1.48.0, the version this sample was tested with (the APIs it relies on were checked against that version).
+strands-agents==1.48.0
+boto3==1.43.109
+numpy==2.5.3
+slack-bolt==1.30.0
+slack-sdk==3.45.0
