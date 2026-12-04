@@ -1,8 +1,8 @@
 {
   "mcpServers": {
     "operational-event-insights": {
-      "command": "python",
-      "args": ["-m", "operational_event_insights_mcp.server"],
+      "command": "uv",
+      "args": ["run", "--directory", "/path/to/support-solutions-aws/Operations/operational-event-insights-mcp-server-on-aws", "operational-event-insights-mcp-server"],
       "env": {
         "AWS_PROFILE": "default",
         "LOG_LEVEL": "WARNING"

@@ -337,7 +337,7 @@ Failures are reported, never turned into an empty answer:
 
 **Server not starting** — Check the MCP client logs. Common issues:
 - Wrong Python path in config (use the full `.venv/bin/python` path)
-- Missing dependencies (run `pip install -e .` in the venv)
+- Missing dependencies (run `uv sync`)
 
 ## Cost
 
@@ -360,6 +360,7 @@ The server creates no AWS resources, so there is nothing to delete in your accou
 
 - Delete the `operational-event-insights` entry from your MCP client configuration.
 - Delete the `~/.operational-event-insights-mcp` directory if it exists (the server uses it for optional local configuration).
+- Delete the cloned `support-solutions-aws` directory.
 - If you created a dedicated IAM role or profile for it in [Step 2](#step-2-grant-read-only-permissions), delete that too.
 
 ## License
