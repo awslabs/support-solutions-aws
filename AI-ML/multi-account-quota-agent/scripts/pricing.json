@@ -1,0 +1,432 @@
+{
+  "fetched": "2026-10-09",
+  "currency": "USD",
+  "region": "us-east-1",
+  "note": "List prices, no free tiers, no discounts. Re-read the sources before quoting a figure externally.",
+  "sources": {
+    "bedrock_models": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/us-east-1/index.json (publication 2026-10-08)",
+    "bedrock_guardrails": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/us-east-1/index.json (publication 2026-10-06)",
+    "lambda": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSLambda/current/us-east-1/index.json (publication 2026-10-01)",
+    "bedrock_pricing_page": "https://aws.amazon.com/bedrock/pricing/"
+  },
+  "models": {
+    "us.anthropic.claude-sonnet-4-6": {
+      "label": "Claude Sonnet 4.6, US geographic inference profile (Regional CRIS)",
+      "class": "sonnet",
+      "input_per_million": 3.3,
+      "output_per_million": 16.5,
+      "cache_read_per_million": 0.33,
+      "cache_write_per_million": 4.125,
+      "basis": "price list; cache rates are 0.1x and 1.25x of the input rate"
+    },
+    "global.anthropic.claude-sonnet-4-6": {
+      "label": "Claude Sonnet 4.6, Global inference profile",
+      "class": "sonnet",
+      "input_per_million": 3.0,
+      "output_per_million": 15.0,
+      "cache_read_per_million": 0.3,
+      "cache_write_per_million": 3.75,
+      "basis": "price list; cache rates are 0.1x and 1.25x of the input rate"
+    },
+    "us.anthropic.claude-haiku-4-5-20251001-v1:0": {
+      "label": "Claude Haiku 4.5, US geographic inference profile (Regional)",
+      "class": "haiku",
+      "input_per_million": 1.1,
+      "output_per_million": 5.5,
+      "cache_read_per_million": 0.11,
+      "cache_write_per_million": 1.375,
+      "basis": "price list; the mapping of this SKU to the US profile is inferred from the Sonnet pattern; cache rates are 0.1x and 1.25x of the input rate"
+    },
+    "global.anthropic.claude-haiku-4-5-20251001-v1:0": {
+      "label": "Claude Haiku 4.5, Global inference profile",
+      "class": "haiku",
+      "input_per_million": 1.0,
+      "output_per_million": 5.0,
+      "cache_read_per_million": 0.1,
+      "cache_write_per_million": 1.25,
+      "basis": "price list; cache rates are 0.1x and 1.25x of the input rate"
+    }
+  },
+  "measured": {
+    "note": "Token and duration totals read by scripts/measure_cost.py from CloudWatch (AWS/Bedrock) and the agent's Lambda REPORT lines; the dollar figures are computed from these totals and the prices in this file.",
+    "default_build": {
+      "label": "Default build, a stack deployed on 2026-10-14 before the 1.0.0 release, global inference profile, prompt caching on, warm cache, five demo questions in one session",
+      "stack": "A stack deployed in us-west-2 on 2026-10-14 from the default build of the code as it stood before the 1.0.0 release; the questions selected the hub account only. After that deployment the agent code changed, including the name of the solution in the system prompt, and the five questions were not asked again on the released code.",
+      "window": "2026-10-15 08:11 to 08:13 UTC",
+      "asked": "2026-10-15 08:11:32 to 08:12:17 UTC",
+      "model_id": "global.anthropic.claude-sonnet-4-6",
+      "questions": 5,
+      "model_calls": 9,
+      "tokens_total": {
+        "input_tokens": 16088,
+        "output_tokens": 2015,
+        "cache_read_tokens": 60174,
+        "cache_write_tokens": 0
+      },
+      "cache_prefix_tokens": 6686,
+      "cache_prefix_basis": "The cached prompt prefix (system prompt and tool descriptions). In this run each model call read all of it: 60,174 cache-read tokens over 9 model calls is 9 x 6,686, and nothing was written because the cache was warm. The first question after more than five quiet minutes (measured.cold_question) wrote the same 6,686 tokens.",
+      "lambda": {
+        "billed_gb_seconds": 31.613,
+        "reports": 5,
+        "cold_starts": 0,
+        "memory_mb": 1024,
+        "architecture": "x86"
+      },
+      "guardrail_text_units": {
+        "ContentPolicy": 76,
+        "SensitiveInformationPolicy": 76
+      }
+    },
+    "cold_question": {
+      "label": "The first question on the same stack after more than five quiet minutes: one light question with a cold prompt cache and a cold function start",
+      "window": "2026-10-15 08:09 to 08:11 UTC",
+      "asked": "2026-10-15 08:09:48 to 08:10:02 UTC",
+      "model_id": "global.anthropic.claude-sonnet-4-6",
+      "questions": 1,
+      "model_calls": 2,
+      "tokens_total": {
+        "input_tokens": 1206,
+        "output_tokens": 414,
+        "cache_read_tokens": 6686,
+        "cache_write_tokens": 6686
+      },
+      "cache_prefix_tokens": 6686,
+      "cache_prefix_basis": "The first model call wrote the whole cached prompt prefix (6,686 cache-write tokens) and the second model call read it (6,686 cache-read tokens), so writes plus reads are 2 x 6,686. The prefix has the size that every model call of measured.default_build read. This is one question, lighter than the five-question average (1,206 input tokens against 3,218), measured once: it cross-checks the Modelled cold figure and is not a price input.",
+      "lambda": {
+        "billed_gb_seconds": 9.856,
+        "reports": 1,
+        "cold_starts": 1,
+        "memory_mb": 1024,
+        "architecture": "x86"
+      },
+      "guardrail_text_units": {
+        "ContentPolicy": 8,
+        "SensitiveInformationPolicy": 8
+      }
+    },
+    "modelled_per_answer": {
+      "requests_usd_per_answer": 3e-05,
+      "cold_cache": {
+        "description": "the first question after the prompt cache expired: its first model call writes the cached prompt prefix (measured.default_build.cache_prefix_tokens) at the cache-write price instead of reading it at the cache-read price; the cost for an average question is Modelled from the measured size of the prefix and cross-checked against the one measured cold question (measured.cold_question)"
+      },
+      "high_case": {
+        "description": "cold prompt cache (every input-side token at the cache-write price) and a long answer",
+        "output_tokens": 1500
+      }
+    }
+  },
+  "lambda": {
+    "gb_second_x86": 1.66667e-05,
+    "gb_second_arm": 1.33334e-05,
+    "request": 2e-07,
+    "free_gb_seconds_per_month": 400000,
+    "free_requests_per_month": 1000000
+  },
+  "guardrails": {
+    "text_unit_characters": 1000,
+    "per_1000_text_units": {
+      "ContentPolicy": 0.15,
+      "SensitiveInformationPolicy": 0.1
+    }
+  },
+  "fixed": {
+    "read": "2026-10-09",
+    "basis": "Counted from the template that `cdk synth` produces for this build (version 1.0.0, default parameter values, organization onboarding off), priced at us-east-1 list prices, 30-day month, no free tier. Idle stack plus its scheduled work; per-question cost is separate.",
+    "template_counts": {
+      "kms_keys": 3,
+      "cloudwatch_alarms": 16,
+      "cloudwatch_alarm_metrics": 19,
+      "cloudwatch_dashboards": 1,
+      "waf_web_acls": 1,
+      "waf_rules": 3,
+      "budgets": 1,
+      "dynamodb_tables": 2,
+      "s3_buckets": 3,
+      "sqs_queues": 2,
+      "sns_topics": 1,
+      "log_groups": 6,
+      "api_gateway_methods": 57,
+      "api_gateway_detailed_metric_series": 0
+    },
+    "schedule": {
+      "fleet_scan_schedule": "rate(3 hours)",
+      "scans_per_month": 240,
+      "usage_metric_queries_per_scan": 1200,
+      "seconds_per_scan": 60,
+      "memory_gb": 1.0,
+      "alternatives": [
+        {
+          "schedule": "rate(1 hour)",
+          "scans_per_month": 720,
+          "getmetricdata_usd": 8.64,
+          "lambda_usd": 0.72
+        },
+        {
+          "schedule": "rate(3 hours)",
+          "scans_per_month": 240,
+          "getmetricdata_usd": 2.88,
+          "lambda_usd": 0.24
+        },
+        {
+          "schedule": "rate(6 hours)",
+          "scans_per_month": 120,
+          "getmetricdata_usd": 1.44,
+          "lambda_usd": 0.12
+        }
+      ]
+    },
+    "items": [
+      {
+        "id": "kms_customer_managed_keys",
+        "item": "KMS customer managed keys (logs, alerts, audit archive)",
+        "quantity": 3,
+        "unit": "key-month",
+        "unit_price_usd": 1.0,
+        "monthly_usd": 3.0,
+        "kind": "template",
+        "basis": "3 AWS::KMS::Key in the template, all with yearly automatic rotation. Each rotation adds 1 USD per key and month, capped at the second rotation: 6.00 from year 2, 9.00 from year 3.",
+        "free_tier_usd": 0.0,
+        "free_tier_note": "",
+        "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/awskms/current/us-east-1/index.json (us-east-1-KMS-Keys, publication 2026-09-11); rotation wording https://aws.amazon.com/kms/pricing/",
+        "read": "2026-10-09"
+      },
+      {
+        "id": "cloudwatch_alarm_metrics",
+        "item": "CloudWatch standard alarms (16 alarms, 19 alarm metrics)",
+        "quantity": 19,
+        "unit": "alarm-metric-month",
+        "unit_price_usd": 0.1,
+        "monthly_usd": 1.9,
+        "kind": "template",
+        "basis": "16 AWS::CloudWatch::Alarm: 15 single-metric alarms plus the Bedrock spend alarm, a metric-math alarm that lists 4 metrics (each listed metric is one alarm metric). OrgSyncErrorAlarm and OrgSyncFailedAlarm exist only while AllowedOrganizationIds is set and are counted anyway.",
+        "free_tier_usd": 1.0,
+        "free_tier_note": "First 10 standard-resolution alarm metrics per account and month are free.",
+        "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/current/us-east-1/index.json (CW:AlarmMonitorUsage, publication 2026-10-07)",
+        "read": "2026-10-09"
+      },
+      {
+        "id": "cloudwatch_dashboard",
+        "item": "CloudWatch custom dashboard",
+        "quantity": 1,
+        "unit": "dashboard-month",
+        "unit_price_usd": 3.0,
+        "monthly_usd": 3.0,
+        "kind": "template",
+        "basis": "1 AWS::CloudWatch::Dashboard with fewer than 50 metrics (a dashboard above 50 metrics is billed per additional 50).",
+        "free_tier_usd": 3.0,
+        "free_tier_note": "First 3 custom dashboards (up to 50 metrics each) per account and month are free.",
+        "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/current/index.json (DashboardsUsageHour-Basic 3.00 per dashboard and month; Global-DashboardsUsageHour-Basic first 3 free, publication 2026-10-07)",
+        "read": "2026-10-09"
+      },
+      {
+        "id": "waf_web_acl",
+        "item": "WAF regional web ACL on the API stage",
+        "quantity": 1,
+        "unit": "web-ACL-month",
+        "unit_price_usd": 5.0,
+        "monthly_usd": 5.0,
+        "kind": "template",
+        "basis": "1 AWS::WAFv2::WebACL associated with the prod stage.",
+        "free_tier_usd": 0.0,
+        "free_tier_note": "",
+        "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/awswaf/current/us-east-1/index.json (USE1-WebACLV2, publication 2026-09-14)",
+        "read": "2026-10-09"
+      },
+      {
+        "id": "waf_rules",
+        "item": "WAF rules (2 AWS managed rule groups + 1 rate-based rule)",
+        "quantity": 3,
+        "unit": "rule-month",
+        "unit_price_usd": 1.0,
+        "monthly_usd": 3.0,
+        "kind": "template",
+        "basis": "CommonRuleSet (700 WCU), KnownBadInputsRuleSet (200 WCU) and RateLimit: total about 902 WCU, inside the 1,500 WCU that the request price already covers. Each managed rule group counts as one rule; the baseline groups have no extra subscription fee.",
+        "free_tier_usd": 0.0,
+        "free_tier_note": "",
+        "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/awswaf/current/us-east-1/index.json (USE1-RuleV2, publication 2026-09-14)",
+        "read": "2026-10-09"
+      },
+      {
+        "id": "budgets_cost_budget",
+        "item": "AWS Budgets monthly cost budget (created when AlertEmail is set)",
+        "quantity": 1,
+        "unit": "budget-month",
+        "unit_price_usd": 0.0,
+        "monthly_usd": 0.0,
+        "kind": "template",
+        "basis": "1 AWS::Budgets::Budget, no budget actions. The price list shows 0.00 per budget-day for budgets without actions.",
+        "free_tier_usd": 0.0,
+        "free_tier_note": "",
+        "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSBudgets/current/index.json (BudgetsUsage, publication 2026-09-11)",
+        "read": "2026-10-09"
+      },
+      {
+        "id": "apigateway_detailed_metrics",
+        "item": "API Gateway detailed per-method metrics (metricsEnabled=false)",
+        "quantity": 0,
+        "unit": "metric-series-month",
+        "unit_price_usd": 0.3,
+        "monthly_usd": 0.0,
+        "kind": "template",
+        "basis": "Switched off in this build. With metricsEnabled=true the 57 methods (29 routes + 28 OPTIONS) create 5 series each (Count, Latency, IntegrationLatency, 4XXError, 5XXError): 285 series, 85.50 USD per month once every method was called. API-level and stage-level metrics stay free.",
+        "free_tier_usd": 0.0,
+        "free_tier_note": "",
+        "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/current/us-east-1/index.json (CW:MetricMonitorUsage 0.30 per metric-month, first 10,000 metrics, publication 2026-10-07)",
+        "read": "2026-10-09"
+      },
+      {
+        "id": "emf_custom_metrics",
+        "item": "Custom metrics emitted as CloudWatch Embedded Metric Format (EMF) lines by the agent and the scanner (namespace QuotaMonitor/Agent)",
+        "quantity": 14,
+        "unit": "metric-series-month",
+        "unit_price_usd": 0.3,
+        "monthly_usd": 4.2,
+        "kind": "assumed",
+        "basis": "About 14 series. 8 appear once questions and pipeline runs happen (LambdaInvocation, ChatTurn, PipelineExecution by Status, ToolLatency and ToolInvocation by tool); 5 to 16 depending on error and limit events. 6 more are written by every scheduled scan, with or without users (FleetScanTruncated, FleetScanTargetsPlanned, FleetScanTargetsSkipped, FleetScanTargetsUnreachable, WorkloadSnapshotsWritten, WorkloadSnapshotsFailed). While organizations are enabled, each registered organization adds 4 series dimensioned by OrgId (up to 40 for 10 organizations); those are not in this line.",
+        "free_tier_usd": 3.0,
+        "free_tier_note": "First 10 custom metrics per account and month are free (shared with other custom metrics in the account).",
+        "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/current/us-east-1/index.json (CW:MetricMonitorUsage, publication 2026-10-07)",
+        "read": "2026-10-09"
+      },
+      {
+        "id": "fleet_scan_cloudwatch_reads",
+        "item": "Fleet scan: CloudWatch GetMetricData, every 3 hours, 1 account and 1 Region",
+        "quantity": 288000,
+        "unit": "metric-requested",
+        "unit_price_usd": 1e-05,
+        "monthly_usd": 2.88,
+        "kind": "assumed",
+        "basis": "240 scans a month (FleetScanSchedule default rate(3 hours)) x 1,200 usage-metric queries per scan (23 default services). Two single scans on 2026-10-13 recorded 421 queries for the hub account in one Region, with one service lost to a Service Quotas rate limit, and 2,949 for two account-Region targets, about 1,475 each on average, so 1,200 stays an assumed figure between the two. GetMetricData is billed per metric requested and has no free tier. Scales linearly with the schedule, accounts and Regions: each 100 queries per scan adds 0.24 USD per month at this cadence; rate(1 hour) would be 8.64 USD and rate(6 hours) 1.44 USD for the same queries.",
+        "free_tier_usd": 0.0,
+        "free_tier_note": "",
+        "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/current/us-east-1/index.json (CW:GMD-Metrics 0.01 per 1,000 metrics requested, publication 2026-10-07)",
+        "read": "2026-10-09"
+      },
+      {
+        "id": "fleet_scan_lambda",
+        "item": "Fleet scan: Lambda time, 1024 MB x86",
+        "quantity": 14400.0,
+        "unit": "GB-second",
+        "unit_price_usd": 1.66667e-05,
+        "monthly_usd": 0.24,
+        "kind": "assumed",
+        "basis": "240 runs x 60 s assumed duration x 1.0 GB. One scanner invoke for one account in one Region was recorded once at 19 seconds of duration (a cold start, on the stack of measured.default_build); 60 s is kept as a conservative assumed figure for a larger default scope. Replace it with the scanner's Duration metric after a day. Service Quotas ListServiceQuotas and the other read APIs the scan uses have no charge.",
+        "free_tier_usd": 0.24,
+        "free_tier_note": "400,000 GB-seconds and 1,000,000 requests per month are free.",
+        "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSLambda/current/us-east-1/index.json (Lambda-GB-Second tier 1, publication 2026-10-01)",
+        "read": "2026-10-09"
+      },
+      {
+        "id": "fleet_scan_model_ceiling",
+        "item": "Fleet scan: summarizing model calls, ceiling (FleetScanModelMaxPerDay = 4)",
+        "quantity": 120,
+        "unit": "model-call",
+        "unit_price_usd": 0.039,
+        "monthly_usd": 4.68,
+        "kind": "assumed",
+        "basis": "Ceiling: 4 calls a day x 30 days on the default scan model. ProactiveModelId is empty by default, so the scan uses ModelId (global.anthropic.claude-sonnet-4-6, 3.00 and 15.00 USD per million tokens, the entry of this file), about 8,000 input and 1,000 output tokens per call = 0.039 USD per call. Those token counts are themselves a ceiling: the prompt lists at most 25 findings and the answer of the default model is limited to 600 tokens. A call happens only when a scan finds a new quota at or above 80 percent; with none, this line is 0. On Claude Haiku 4.5 (US profile, 1.10 and 5.50 USD per million tokens) the same ceiling is 1.72.",
+        "free_tier_usd": 0.0,
+        "free_tier_note": "",
+        "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/us-east-1/index.json (Claude Sonnet 4.6 and Claude Haiku 4.5 InputTokenCount, OutputTokenCount, publication 2026-10-08)",
+        "read": "2026-10-09"
+      },
+      {
+        "id": "fleet_scan_guardrail_ceiling",
+        "item": "Fleet scan: Guardrail text units on the summarizing calls, ceiling (4 a day)",
+        "quantity": 7920,
+        "unit": "text-unit",
+        "unit_price_usd": 0.000125,
+        "monthly_usd": 0.99,
+        "kind": "assumed",
+        "basis": "Ceiling: 120 calls a month x about 33 text units per policy (a prompt of about 32,000 characters plus a short answer; 1 text unit is up to 1,000 characters) x 2 policies = 7,920 text units, at the average of 0.15 (content filters) and 0.10 (sensitive information filters) per 1,000. The scan passes the guardrail to the model, so its prompt is evaluated; the characters evaluated per call were not measured. Zero when no scan makes a model call.",
+        "free_tier_usd": 0.0,
+        "free_tier_note": "",
+        "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/us-east-1/index.json (Guardrail-ContentPolicyUnitsConsumed 0.15 and Guardrail-SensitiveInformationPolicyPaidUnitsConsumed 0.10 per 1K text units, publication 2026-10-06)",
+        "read": "2026-10-09"
+      },
+      {
+        "id": "dynamodb_storage_pitr",
+        "item": "DynamoDB storage and point-in-time recovery (on-demand tables, about 0.1 GB)",
+        "quantity": 0.1,
+        "unit": "GB-month",
+        "unit_price_usd": 0.45,
+        "monthly_usd": 0.045,
+        "kind": "assumed",
+        "basis": "2 on-demand tables, no base fee. 0.25 USD per GB-month storage plus 0.20 USD per GB-month point-in-time recovery, which both tables have (the state table since the organization and workload features), at an assumed 0.1 GB in total. Request charges at demo volume are below 0.01 USD.",
+        "free_tier_usd": 0.025,
+        "free_tier_note": "First 25 GB of storage per month are free.",
+        "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonDynamoDB/current/us-east-1/index.json (TimedStorage-ByteHrs, TimedPITRStorage-ByteHrs, publication 2026-09-11)",
+        "read": "2026-10-09"
+      },
+      {
+        "id": "s3_storage_requests",
+        "item": "S3 storage and requests (3 buckets, about 0.1 GB, about 1,000 PUTs)",
+        "quantity": 1,
+        "unit": "lump-month",
+        "unit_price_usd": 0.01,
+        "monthly_usd": 0.01,
+        "kind": "assumed",
+        "basis": "0.1 GB x 0.023 plus 1,000 PUT requests x 0.005 per 1,000. Object Lock, versioning and the bucket key add no separate fee.",
+        "free_tier_usd": 0.0,
+        "free_tier_note": "",
+        "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/current/us-east-1/index.json (TimedStorage-ByteHrs 0.023, Requests-Tier1 0.005 per 1,000, publication 2026-09-28)",
+        "read": "2026-10-09"
+      },
+      {
+        "id": "kms_requests",
+        "item": "KMS requests (about 10,000 a month)",
+        "quantity": 10000,
+        "unit": "request",
+        "unit_price_usd": 3e-06,
+        "monthly_usd": 0.03,
+        "kind": "assumed",
+        "basis": "0.03 USD per 10,000 requests. Log encryption, the archive bucket key and SNS use the three keys.",
+        "free_tier_usd": 0.03,
+        "free_tier_note": "First 20,000 requests per month are free.",
+        "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/awskms/current/us-east-1/index.json (us-east-1-KMS-Requests, Global-KMS-Requests first 20,000 free, publication 2026-09-11)",
+        "read": "2026-10-09"
+      },
+      {
+        "id": "cloudwatch_logs",
+        "item": "CloudWatch Logs ingestion and storage (6 log groups, about 0.1 GB a month, 30-day retention)",
+        "quantity": 0.1,
+        "unit": "GB-ingested",
+        "unit_price_usd": 0.5,
+        "monthly_usd": 0.05,
+        "kind": "assumed",
+        "basis": "0.50 USD per GB ingested (Standard class) at an assumed 0.1 GB, storage 0.03 per GB-month adds under 0.01. Execution logs at INFO level are the largest source once traffic arrives.",
+        "free_tier_usd": 0.05,
+        "free_tier_note": "5 GB of ingestion, archive storage and Logs Insights scans per month are free.",
+        "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/current/us-east-1/index.json (DataProcessing-Bytes 0.50, TimedStorage-ByteHrs 0.03, publication 2026-10-07)",
+        "read": "2026-10-09"
+      },
+      {
+        "id": "free_of_charge_resources",
+        "item": "Cognito user pool, SNS topic, 2 SQS dead-letter queues, SSM standard parameter, EventBridge schedule, CloudFront distribution, X-Ray, Lambda reserved concurrency",
+        "quantity": 0,
+        "unit": "n/a",
+        "unit_price_usd": 0.0,
+        "monthly_usd": 0.0,
+        "kind": "template",
+        "basis": "Cognito Essentials: first 10,000 monthly active users free, no SMS (TOTP only). SNS: first 1,000,000 requests and 1,000 e-mail notifications free. SQS: first 1,000,000 requests free (queues idle, AWS managed key). SSM standard parameter: free. EventBridge scheduled rule on the default bus: no charge. CloudFront: no hourly fee, first 10 million HTTP/S requests and 1 TB transfer out free. X-Ray: first 100,000 traces stored and 1,000,000 retrieved free. Reserved concurrency: no charge.",
+        "free_tier_usd": 0.0,
+        "free_tier_note": "",
+        "source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCognito/current/us-east-1/index.json; https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSNS/current/us-east-1/index.json; https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSQueueService/current/us-east-1/index.json; https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSSystemsManager/current/us-east-1/index.json; https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudFront/current/index.json; https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSXRay/current/us-east-1/index.json",
+        "read": "2026-10-09"
+      }
+    ]
+  },
+  "scale": {
+    "note": "Assumptions behind the many-accounts figures of docs/COST_ESTIMATE.md section 10. Every value is Assumed until a live measurement reads the real usage; nothing here is measured.",
+    "assumed": {
+      "usage_metric_queries_per_scan": 1200,
+      "price_per_1000_metrics_usd": 0.01,
+      "scans_per_month": 240,
+      "tasks_per_run": 3000,
+      "cache_item_kb": 10,
+      "default_services": 23,
+      "dynamodb_write_usd_per_million_units": 0.625,
+      "basis": "copied from fixed.schedule; assumed until a live measurement replaces it"
+    }
+  }
+}

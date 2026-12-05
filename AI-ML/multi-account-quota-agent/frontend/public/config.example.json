@@ -1,0 +1,11 @@
+{
+  "apiEndpoint": "https://REPLACE_ME.execute-api.us-east-1.amazonaws.com/prod",
+  "cognito": {
+    "domain": "https://REPLACE_ME.auth.us-east-1.amazoncognito.com",
+    "clientId": "REPLACE_ME"
+  },
+  "branding": {
+    "appName": "Multi-Account Quota Agent",
+    "tagline": "Agentic quota intelligence"
+  }
+}

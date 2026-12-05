@@ -1,0 +1,566 @@
+# Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+# SPDX-License-Identifier: MIT-0
+
+# Multi-Account Quota Agent organization onboarding.
+#
+# Deploy this template ONCE, in the AWS Organizations management account or in a delegated administrator, to let the
+# Multi-Account Quota Agent hub read the Service Quotas of every account of an organization, or of selected organizational units (OUs).
+# It creates two things:
+#
+#   1. MultiAccountQuotaAgentOrgReaderRole, which the hub assumes to list the accounts and OUs of the organization (read-only
+#      Organizations actions only).
+#   2. A service-managed CloudFormation StackSet that creates the Multi-Account Quota Agent spoke role (MultiAccountQuotaAgentSpokeRole) in every
+#      account of the target OUs, now and, through auto-deployment, in every account that joins them later. The body of
+#      the StackSet is the spoke template of this directory, copied inline.
+#
+# Prerequisites (see docs/ORGANIZATIONS.md):
+#
+#   - All features are enabled in the organization (service-managed StackSets need them).
+#   - Trusted access for CloudFormation StackSets is activated by an administrator of the management account:
+#       aws cloudformation describe-organizations-access
+#       aws cloudformation activate-organizations-access
+#     Activation creates a service-linked role. Without it the StackSet fails with "You must enable organizations access to
+#     operate a service managed stack set". CloudFormation can report DISABLED while AWS Organizations already lists the
+#     StackSets principal as enabled; activate it through CloudFormation anyway.
+#   - To deploy from a delegated administrator, register the account first, from the management account, with the
+#     service principal member.org.stacksets.cloudformation.amazonaws.com, and set DeployedIn=DelegatedAdmin. A StackSets
+#     delegated administrator has full deploy rights across the organization, and the management account cannot limit
+#     them to specific OUs or operations. Register only an account you trust with that. The StackSet from a delegated
+#     administrator (CallAs DELEGATED_ADMIN) is designed from the CloudFormation documentation and has not been run on AWS;
+#     only the organization reader role was run from a delegated administrator.
+#   - The hub is deployed with AllowedOrganizationIds set to the id of this organization, and the organization is
+#     registered in the Multi-Account Quota Agent console or API, which returns the external id used below.
+#   - Deploy with the capability CAPABILITY_NAMED_IAM, in the Region where you want the StackSet to live.
+#
+# The management account is not given a spoke role by the StackSet: StackSets never deploy to it. To scan it, deploy
+# multi-account-quota-agent-spoke.template.yaml there with TrustMode=PrincipalArnCondition.
+#
+# The external id is a StackSet parameter. AWS does not document that CloudFormation hides it, so assume that anyone who
+# can describe the stack set or its member stacks can read it. Treat it as an identifier that stops a confused deputy, not as a
+# secret. If you lose it, read it back from the hub account (it is stored there as an SSM SecureString;
+# the stack output ExternalIdParameterPrefix of the hub stack is the parameter path prefix):
+#   aws ssm get-parameter --with-decryption --name "<ExternalIdParameterPrefix><organization id>/external-id" \
+#     --query Parameter.Value --output text
+#
+# Outputs:
+#
+#   OrgReaderRoleArn   ARN of MultiAccountQuotaAgentOrgReaderRole; present when CreateOrgReaderRole is true. The value to pass to
+#                      scripts/verify_deployment.py as --org-reader-role-arn.
+#   StackSetName       Name of the StackSet; present when CreateSpokeStackSet is true and TargetOrganizationalUnitIds is
+#                      not empty. The name the aws cloudformation stack-set commands (for example list-stack-instances) take.
+#
+# The body below TemplateBody is a byte-for-byte copy of multi-account-quota-agent-spoke.template.yaml with eight spaces of indentation.
+# After you change the spoke template run: python scripts/sync_org_template.py
+# To check that the copy is current: python scripts/sync_org_template.py --check
+
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Multi-Account Quota Agent organization onboarding. Creates the read-only organization reader role that the Multi-Account Quota Agent hub assumes to
+  list the accounts of the organization, and a service-managed StackSet that deploys the Multi-Account Quota Agent spoke role to the
+  accounts of the target organizational units.
+
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label:
+          default: Where this stack runs
+        Parameters:
+          - DeployedIn
+      - Label:
+          default: Hub account (shown in the hub stack outputs and in the response of the organization registration)
+        Parameters:
+          - HubAccountId
+          - HubAgentRoleArn
+          - HubScannerRoleArn
+          - ExternalId
+      - Label:
+          default: What to create
+        Parameters:
+          - CreateOrgReaderRole
+          - CreateSpokeStackSet
+          - TargetOrganizationalUnitIds
+          - SpokeRegion
+          - StackSetName
+      - Label:
+          default: Options
+        Parameters:
+          - EnableTrustedAdvisor
+          - EnableDiagnosticReads
+
+Parameters:
+  DeployedIn:
+    Type: String
+    Description: ManagementAccount when this stack runs in the management account of the organization. DelegatedAdmin when it runs in an account registered as a delegated administrator for CloudFormation StackSets.
+    Default: ManagementAccount
+    AllowedValues: [ManagementAccount, DelegatedAdmin]
+  HubAccountId:
+    Type: String
+    Description: 12-digit id of the account that runs Multi-Account Quota Agent.
+    AllowedPattern: ^[0-9]{12}$
+    ConstraintDescription: Must be a 12-digit AWS account id.
+  HubAgentRoleArn:
+    Type: String
+    Description: ARN of the agent role in the hub account (stack output AgentRoleArn).
+    AllowedPattern: ^arn:aws[a-z-]*:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$
+    ConstraintDescription: Must be the ARN of an IAM role.
+  HubScannerRoleArn:
+    Type: String
+    Description: ARN of the fleet scanner role in the hub account (stack output ScannerRoleArn).
+    AllowedPattern: ^arn:aws[a-z-]*:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$
+    ConstraintDescription: Must be the ARN of an IAM role.
+  ExternalId:
+    Type: String
+    NoEcho: true
+    Description: External id returned once when the organization is registered in Multi-Account Quota Agent. One value for the organization reader role and for every account that the StackSet reaches. Not a secret.
+    MinLength: 16
+    MaxLength: 1224
+    AllowedPattern: ^[A-Za-z0-9+=,.@:/_-]+$
+    ConstraintDescription: "At least 16 characters from A-Z a-z 0-9 + = , . @ : / _ -"
+  CreateOrgReaderRole:
+    Type: String
+    Description: Create the organization reader role in this account. Set to false when the account is not the management account or a delegated administrator for CloudFormation StackSets, or when the role exists already.
+    Default: "true"
+    AllowedValues: ["true", "false"]
+  CreateSpokeStackSet:
+    Type: String
+    Description: Create the StackSet that deploys the spoke role. Set to false if you roll multi-account-quota-agent-spoke.template.yaml out with your own pipeline (use TrustMode=PrincipalArnCondition and the same external id).
+    Default: "true"
+    AllowedValues: ["true", "false"]
+  EnableDiagnosticReads:
+    Type: String
+    Description: Let the Multi-Account Quota Agent hub run CloudWatch Logs Insights queries and CloudTrail event lookups in every member account. Leave it false unless you want the throttle and event-correlation tools in all of them.
+    Default: "false"
+    AllowedValues: ["true", "false"]
+  TargetOrganizationalUnitIds:
+    Type: String
+    Description: Comma-separated ids of the OUs that receive the spoke role, or the id of the organization root (r-...) for every account. A parent OU includes its child OUs. Leave empty to create no StackSet.
+    Default: ""
+    # A parameter value holds at most 4,096 bytes, which is 585 ids of the shortest shape (r-xxxx), so the bound of 584 more ids refuses nothing that CloudFormation would accept.
+    AllowedPattern: ^$|^(ou-[0-9a-z]{4,32}-[a-z0-9]{8,32}|r-[0-9a-z]{4,32})(,(ou-[0-9a-z]{4,32}-[a-z0-9]{8,32}|r-[0-9a-z]{4,32})){0,584}$
+    ConstraintDescription: Must be empty or a comma-separated list of OU ids (ou-...) or the root id (r-...).
+  SpokeRegion:
+    Type: String
+    Description: The one Region in which the StackSet creates the spoke role in each account. IAM roles are global, so one Region is enough.
+    Default: us-east-1
+    AllowedPattern: ^[a-z]{2}(-[a-z]+){1,16}-[0-9]{1,2}$
+    ConstraintDescription: Must be an AWS Region name such as us-east-1.
+  StackSetName:
+    Type: String
+    Description: Name of the StackSet.
+    Default: MultiAccountQuotaAgent-Spoke
+    AllowedPattern: ^[a-zA-Z][a-zA-Z0-9-]{0,127}$
+    ConstraintDescription: Must start with a letter and contain only letters, digits and hyphens (at most 128 characters).
+  EnableTrustedAdvisor:
+    Type: String
+    Description: Allow reading Trusted Advisor service limit checks in the member accounts (needs a support plan that allows the AWS Support API to return data).
+    Default: "true"
+    AllowedValues: ["true", "false"]
+
+Conditions:
+  IsDelegatedAdmin: !Equals [!Ref DeployedIn, DelegatedAdmin]
+  MakeReader: !Equals [!Ref CreateOrgReaderRole, "true"]
+  MakeStackSet: !And
+    - !Equals [!Ref CreateSpokeStackSet, "true"]
+    - !Not [!Equals [!Ref TargetOrganizationalUnitIds, ""]]
+
+Resources:
+  OrgReaderRole:
+    Type: AWS::IAM::Role
+    Condition: MakeReader
+    Metadata:
+      guard:
+        SuppressedRules:
+          - IAM_NO_INLINE_POLICY_CHECK
+    Properties:
+      RoleName: MultiAccountQuotaAgentOrgReaderRole
+      Description: Read-only access to the AWS Organizations structure for the Multi-Account Quota Agent hub. Sessions carry the Multi-Account Quota Agent user in the session name and in the qs-actor tag.
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AssumeWithExternalId
+            Effect: Allow
+            Principal:
+              AWS: !Sub "arn:${AWS::Partition}:iam::${HubAccountId}:root"
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                sts:ExternalId: !Ref ExternalId
+                aws:PrincipalAccount: !Ref HubAccountId
+              ArnEquals:
+                aws:PrincipalArn:
+                  - !Ref HubAgentRoleArn
+                  - !Ref HubScannerRoleArn
+          - Sid: AllowMultiAccountQuotaAgentSessionTags
+            Effect: Allow
+            Principal:
+              AWS: !Sub "arn:${AWS::Partition}:iam::${HubAccountId}:root"
+            Action: sts:TagSession
+            Condition:
+              StringEquals:
+                aws:PrincipalAccount: !Ref HubAccountId
+              ArnEquals:
+                aws:PrincipalArn:
+                  - !Ref HubAgentRoleArn
+                  - !Ref HubScannerRoleArn
+              ForAllValues:StringEquals:
+                aws:TagKeys:
+                  - qs-actor
+                  - qs-correlation
+      # The policy is inline on purpose. It belongs to exactly this one role, which has a fixed name made for this
+      # solution, and no other principal uses it. It is not shared. A managed policy would add permissions to create
+      # and attach policies to the deployer of this stack.
+      Policies:
+        - PolicyName: MultiAccountQuotaAgentOrganizationsRead
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: OrganizationsReadOnly
+                Effect: Allow
+                Action:
+                  - organizations:DescribeOrganization
+                  - organizations:ListRoots
+                  - organizations:ListOrganizationalUnitsForParent
+                  - organizations:DescribeOrganizationalUnit
+                  - organizations:ListAccounts
+                  - organizations:ListAccountsForParent
+                Resource: "*"
+      Tags:
+        - Key: Project
+          Value: MultiAccountQuotaAgent
+
+  SpokeStackSet:
+    Type: AWS::CloudFormation::StackSet
+    Condition: MakeStackSet
+    Properties:
+      StackSetName: !Ref StackSetName
+      Description: Multi-Account Quota Agent spoke role for the accounts of the target organizational units.
+      PermissionModel: SERVICE_MANAGED
+      CallAs: !If [IsDelegatedAdmin, DELEGATED_ADMIN, SELF]
+      AutoDeployment:
+        Enabled: true
+        RetainStacksOnAccountRemoval: false
+      ManagedExecution:
+        Active: true
+      Capabilities:
+        - CAPABILITY_NAMED_IAM
+      OperationPreferences:
+        RegionConcurrencyType: PARALLEL
+        FailureTolerancePercentage: 10
+        MaxConcurrentPercentage: 25
+      Parameters:
+        - ParameterKey: HubAccountId
+          ParameterValue: !Ref HubAccountId
+        - ParameterKey: HubAgentRoleArn
+          ParameterValue: !Ref HubAgentRoleArn
+        - ParameterKey: HubScannerRoleArn
+          ParameterValue: !Ref HubScannerRoleArn
+        - ParameterKey: ExternalId
+          ParameterValue: !Ref ExternalId
+        - ParameterKey: EnableTrustedAdvisor
+          ParameterValue: !Ref EnableTrustedAdvisor
+        - ParameterKey: EnableLogsInsights
+          ParameterValue: !Ref EnableDiagnosticReads
+        - ParameterKey: EnableCloudTrailLookup
+          ParameterValue: !Ref EnableDiagnosticReads
+        - ParameterKey: AllowIncreaseRequests
+          ParameterValue: "false"
+        - ParameterKey: TrustMode
+          ParameterValue: PrincipalArnCondition
+      StackInstancesGroup:
+        - Regions:
+            - !Ref SpokeRegion
+          DeploymentTargets:
+            OrganizationalUnitIds: !Split [",", !Ref TargetOrganizationalUnitIds]
+      TemplateBody: |
+        # Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+        # SPDX-License-Identifier: MIT-0
+
+        AWSTemplateFormatVersion: "2010-09-09"
+        Description: >-
+          Multi-Account Quota Agent spoke role. Deploy it in every AWS account that the Multi-Account Quota Agent hub should read quotas from. It creates one
+          IAM role that only the hub agent (and, optionally, the hub fleet scanner) can assume, with the matching external id,
+          and with read-only permissions.
+
+        Metadata:
+          AWS::CloudFormation::Interface:
+            ParameterGroups:
+              - Label:
+                  default: Hub account (shown in the hub stack outputs and in the response of the account registration)
+                Parameters:
+                  - HubAccountId
+                  - HubAgentRoleArn
+                  - HubScannerRoleArn
+                  - ExternalId
+              - Label:
+                  default: Options
+                Parameters:
+                  - SpokeRoleName
+                  - TrustMode
+                  - AllowIncreaseRequests
+                  - IncreaseRegions
+                  - EnableTrustedAdvisor
+                  - EnableLogsInsights
+                  - EnableCloudTrailLookup
+
+        Parameters:
+          HubAccountId:
+            Type: String
+            Description: 12-digit id of the account that runs Multi-Account Quota Agent.
+            AllowedPattern: ^[0-9]{12}$
+            ConstraintDescription: Must be a 12-digit AWS account id.
+          HubAgentRoleArn:
+            Type: String
+            Description: ARN of the agent role in the hub account (stack output AgentRoleArn).
+            AllowedPattern: ^arn:aws[a-z-]*:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$
+            ConstraintDescription: Must be the ARN of an IAM role.
+          HubScannerRoleArn:
+            Type: String
+            Description: ARN of the fleet scanner role in the hub account (stack output ScannerRoleArn). Leave empty to exclude the scheduled scan.
+            Default: ""
+            AllowedPattern: ^$|^arn:aws[a-z-]*:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$
+            ConstraintDescription: Must be empty or the ARN of an IAM role.
+          ExternalId:
+            Type: String
+            NoEcho: true
+            Description: External id returned once when the account is registered in Multi-Account Quota Agent. The hub must present it to assume the role.
+            MinLength: 16
+            MaxLength: 1224
+            AllowedPattern: ^[A-Za-z0-9+=,.@:/_-]+$
+            ConstraintDescription: "At least 16 characters from A-Z a-z 0-9 + = , . @ : / _ -"
+          SpokeRoleName:
+            Type: String
+            Description: Name of the role. Must match SPOKE_ROLE_NAME of the hub (MultiAccountQuotaAgentSpokeRole unless changed there).
+            Default: MultiAccountQuotaAgentSpokeRole
+            AllowedPattern: ^[A-Za-z0-9+=,.@_-]{1,64}$
+          TrustMode:
+            Type: String
+            Description: >-
+              RoleArn: trust the two hub roles by exact ARN (default). PrincipalArnCondition: trust the hub account and require
+              the hub role ARNs through aws:PrincipalArn, which does not turn the ARN into a role id the way an exact Principal
+              does; use it for fleets.
+            Default: RoleArn
+            AllowedValues: [RoleArn, PrincipalArnCondition]
+          AllowIncreaseRequests:
+            Type: String
+            Description: Let the hub submit quota increase requests in this account. Read-only when false.
+            Default: "false"
+            AllowedValues: ["true", "false"]
+          IncreaseRegions:
+            Type: String
+            Description: >-
+              Comma-separated Regions, without spaces, in which the hub may submit quota increase requests in this account, for
+              example us-east-1,eu-west-1. Used only when AllowIncreaseRequests is true. Empty means the Region of this stack only.
+              The role is global, so list every Region that you registered for this account in Multi-Account Quota Agent.
+            Default: ""
+            AllowedPattern: ^[a-z0-9,-]{0,600}$
+            ConstraintDescription: Must be empty or a comma-separated list of Region names without spaces.
+          EnableTrustedAdvisor:
+            Type: String
+            Description: Allow reading Trusted Advisor service limit checks (needs a support plan that allows the AWS Support API to return data).
+            Default: "true"
+            AllowedValues: ["true", "false"]
+          EnableLogsInsights:
+            Type: String
+            Description: Allow the hub to run CloudWatch Logs Insights queries on the log groups of this account (used by the throttle analysis tool). The fleet onboarding template sets it to false unless you ask for diagnostic reads.
+            Default: "true"
+            AllowedValues: ["true", "false"]
+          EnableCloudTrailLookup:
+            Type: String
+            Description: Allow the hub to look up CloudTrail management events of the last 90 days in this account (used by the event correlation tool). The fleet onboarding template sets it to false unless you ask for diagnostic reads.
+            Default: "true"
+            AllowedValues: ["true", "false"]
+
+        Conditions:
+          TrustHubScanner: !Not [!Equals [!Ref HubScannerRoleArn, ""]]
+          IncreaseAllowed: !Equals [!Ref AllowIncreaseRequests, "true"]
+          IncreaseRegionsSet: !Not [!Equals [!Ref IncreaseRegions, ""]]
+          TrustedAdvisorEnabled: !Equals [!Ref EnableTrustedAdvisor, "true"]
+          TrustByPrincipalArn: !Equals [!Ref TrustMode, PrincipalArnCondition]
+          LogsInsightsEnabled: !Equals [!Ref EnableLogsInsights, "true"]
+          CloudTrailLookupEnabled: !Equals [!Ref EnableCloudTrailLookup, "true"]
+
+        Resources:
+          SpokeRole:
+            Type: AWS::IAM::Role
+            Metadata:
+              guard:
+                SuppressedRules:
+                  - IAM_NO_INLINE_POLICY_CHECK
+            Properties:
+              RoleName: !Ref SpokeRoleName
+              Description: Read-only access for the Multi-Account Quota Agent hub. Sessions carry the Multi-Account Quota Agent user in the session name and in the qs-actor tag.
+              MaxSessionDuration: 3600
+              AssumeRolePolicyDocument:
+                Version: "2012-10-17"
+                Statement:
+                  # TrustMode switches the shape of both trust statements. RoleArn (default) names the two hub roles as the
+                  # Principal. IAM stores an exact role ARN in a Principal as a role id, so a spoke stops trusting a hub role that
+                  # is deleted and created again under the same name. PrincipalArnCondition trusts the hub account and requires
+                  # the hub role ARNs through aws:PrincipalArn, which is evaluated when the role is assumed. It is meant for
+                  # fleets (see docs/ORGANIZATIONS.md); the shape is designed from the IAM documentation, and a check of it was partly
+                  # run on AWS, with one member account (the Security notes there say what was not checked).
+                  - !If
+                    - TrustByPrincipalArn
+                    - Sid: AssumeWithExternalId
+                      Effect: Allow
+                      Principal:
+                        AWS: !Sub "arn:${AWS::Partition}:iam::${HubAccountId}:root"
+                      Action: sts:AssumeRole
+                      Condition:
+                        StringEquals:
+                          sts:ExternalId: !Ref ExternalId
+                          aws:PrincipalAccount: !Ref HubAccountId
+                        ArnEquals:
+                          aws:PrincipalArn: !If
+                            - TrustHubScanner
+                            - [!Ref HubAgentRoleArn, !Ref HubScannerRoleArn]
+                            - [!Ref HubAgentRoleArn]
+                    - Sid: AssumeWithExternalId
+                      Effect: Allow
+                      Principal:
+                        AWS: !If
+                          - TrustHubScanner
+                          - [!Ref HubAgentRoleArn, !Ref HubScannerRoleArn]
+                          - [!Ref HubAgentRoleArn]
+                      Action: sts:AssumeRole
+                      Condition:
+                        StringEquals:
+                          sts:ExternalId: !Ref ExternalId
+                          aws:PrincipalAccount: !Ref HubAccountId
+                  # STS authorizes session tags as a separate action, sts:TagSession, and the sts:ExternalId condition key is
+                  # only evaluated for AssumeRole. Putting both actions behind the ExternalId condition makes every AssumeRole
+                  # that passes tags fail with "not authorized to perform sts:TagSession". TagSession grants nothing by itself
+                  # (the caller still has to pass the statement above), and the tag keys are limited to the two Multi-Account Quota Agent keys.
+                  - !If
+                    - TrustByPrincipalArn
+                    - Sid: AllowMultiAccountQuotaAgentSessionTags
+                      Effect: Allow
+                      Principal:
+                        AWS: !Sub "arn:${AWS::Partition}:iam::${HubAccountId}:root"
+                      Action: sts:TagSession
+                      Condition:
+                        StringEquals:
+                          aws:PrincipalAccount: !Ref HubAccountId
+                        ArnEquals:
+                          aws:PrincipalArn: !If
+                            - TrustHubScanner
+                            - [!Ref HubAgentRoleArn, !Ref HubScannerRoleArn]
+                            - [!Ref HubAgentRoleArn]
+                        ForAllValues:StringEquals:
+                          aws:TagKeys:
+                            - qs-actor
+                            - qs-correlation
+                    - Sid: AllowMultiAccountQuotaAgentSessionTags
+                      Effect: Allow
+                      Principal:
+                        AWS: !If
+                          - TrustHubScanner
+                          - [!Ref HubAgentRoleArn, !Ref HubScannerRoleArn]
+                          - [!Ref HubAgentRoleArn]
+                      Action: sts:TagSession
+                      Condition:
+                        StringEquals:
+                          aws:PrincipalAccount: !Ref HubAccountId
+                        ForAllValues:StringEquals:
+                          aws:TagKeys:
+                            - qs-actor
+                            - qs-correlation
+              # The policy is inline on purpose. It belongs to exactly this one role, which has a fixed name made for this
+              # solution, and no other principal uses it. It is not shared. A managed policy would add permissions to create
+              # and attach policies to the deployer and to the role that deploys this template as a StackSet.
+              Policies:
+                - PolicyName: MultiAccountQuotaAgentReadOnly
+                  PolicyDocument:
+                    Version: "2012-10-17"
+                    Statement:
+                      - Sid: ServiceQuotasRead
+                        Effect: Allow
+                        Action:
+                          - servicequotas:Get*
+                          - servicequotas:List*
+                        Resource: "*"
+                      - Sid: CloudWatchRead
+                        Effect: Allow
+                        Action:
+                          - cloudwatch:GetMetricData
+                          - cloudwatch:GetMetricStatistics
+                          - cloudwatch:ListMetrics
+                        Resource: "*"
+                      - Sid: ResourceCountsForWhatIf
+                        Effect: Allow
+                        Action:
+                          - ec2:DescribeInstances
+                          - ec2:DescribeInstanceTypes
+                          - ec2:DescribeVolumes
+                          - ec2:DescribeVpcs
+                          - ec2:DescribeSubnets
+                          - ec2:DescribeSecurityGroups
+                          - ec2:DescribeNetworkInterfaces
+                          - ec2:DescribeAddresses
+                          - ec2:DescribeNatGateways
+                          - ec2:DescribeInternetGateways
+                          - elasticloadbalancing:Describe*
+                        Resource: "*"
+                      # The two diagnostic reads below are the widest in this role (all log groups, 90 days of management events),
+                      # so a fleet rollout can switch them off with EnableLogsInsights and EnableCloudTrailLookup.
+                      - !If
+                        - CloudTrailLookupEnabled
+                        - Sid: CloudTrailLookup
+                          Effect: Allow
+                          Action: cloudtrail:LookupEvents
+                          Resource: "*"
+                        - !Ref AWS::NoValue
+                      - !If
+                        - LogsInsightsEnabled
+                        - Sid: ThrottleEventQueries
+                          Effect: Allow
+                          Action:
+                            - logs:DescribeLogGroups
+                            - logs:StartQuery
+                            - logs:GetQueryResults
+                            - logs:StopQuery
+                          Resource: "*"
+                        - !Ref AWS::NoValue
+                      - !If
+                        - TrustedAdvisorEnabled
+                        - Sid: TrustedAdvisorServiceLimits
+                          Effect: Allow
+                          Action:
+                            - support:DescribeTrustedAdvisorChecks
+                            - support:DescribeTrustedAdvisorCheckResult
+                          Resource: "*"
+                        - !Ref AWS::NoValue
+                      - !If
+                        - IncreaseAllowed
+                        - Sid: RequestQuotaIncrease
+                          Effect: Allow
+                          Action: servicequotas:RequestServiceQuotaIncrease
+                          # The action supports resource-level permissions on the quota resource type: the quotas of this account.
+                          # The Region is limited by the condition, because the role is global.
+                          Resource: !Sub arn:${AWS::Partition}:servicequotas:*:${AWS::AccountId}:*/*
+                          Condition:
+                            StringEquals:
+                              aws:RequestedRegion: !If
+                                - IncreaseRegionsSet
+                                - !Split [",", !Ref IncreaseRegions]
+                                - [!Ref "AWS::Region"]
+                        - !Ref AWS::NoValue
+              Tags:
+                - Key: Project
+                  Value: MultiAccountQuotaAgent
+
+        Outputs:
+          SpokeRoleArn:
+            Description: Role that the Multi-Account Quota Agent hub assumes in this account.
+            Value: !GetAtt SpokeRole.Arn
+
+Outputs:
+  StackSetName:
+    Condition: MakeStackSet
+    Description: Name of the StackSet that deploys the Multi-Account Quota Agent spoke role.
+    Value: !Ref StackSetName
+  OrgReaderRoleArn:
+    Condition: MakeReader
+    Description: Role that the Multi-Account Quota Agent hub assumes to list the accounts of the organization. The hub derives its ARN from the account id and the fixed role name, so registration does not ask for it; it is the value of the --org-reader-role-arn option of scripts/verify_deployment.py.
+    Value: !GetAtt OrgReaderRole.Arn

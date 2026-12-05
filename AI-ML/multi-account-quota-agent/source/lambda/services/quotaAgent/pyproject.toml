@@ -1,0 +1,61 @@
+# Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+# SPDX-License-Identifier: MIT-0
+
+[project]
+name = "quota-agent"
+version = "1.0.0"
+description = "AI-powered conversational assistant for AWS quota management"
+authors = [
+    {name = "Amazon Web Services"}
+]
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "strands-agents==1.48.0",
+    "boto3==1.43.109",
+    "numpy==2.5.3",
+    "slack-bolt==1.30.0",
+    "slack-sdk==3.45.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "pytest-cov>=4.1.0",
+    "pytest-asyncio>=0.21.0",
+    "pytest-mock>=3.12.0",
+    "moto>=5.0.0",
+    "black>=23.7.0",
+    "mypy>=1.5.0",
+    "ruff>=0.0.285",
+]
+
+[build-system]
+requires = ["setuptools>=68.0.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+markers = [
+    "unit: Unit tests",
+    "integration: Integration tests",
+    "live: Needs real AWS credentials and network; excluded by default",
+]
+asyncio_mode = "auto"
+
+[tool.black]
+line-length = 100
+target-version = ['py312']
+
+[tool.mypy]
+python_version = "3.12"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"

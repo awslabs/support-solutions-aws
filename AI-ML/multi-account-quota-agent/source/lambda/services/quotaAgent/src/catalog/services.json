@@ -1,0 +1,453 @@
+{
+  "version": 1,
+  "services": [
+    {
+      "code": "ec2",
+      "name": "Amazon EC2",
+      "category": "compute",
+      "default": true,
+      "notes": "vCPU-based On-Demand and Spot quotas, Elastic IPs and AMI limits; the most common cause of launch failures."
+    },
+    {
+      "code": "lambda",
+      "name": "AWS Lambda",
+      "category": "compute",
+      "default": true,
+      "notes": "Concurrent executions and storage; account-wide concurrency is shared by every function."
+    },
+    {
+      "code": "ecs",
+      "name": "Amazon ECS",
+      "category": "containers",
+      "default": true,
+      "notes": "Clusters, services per cluster and tasks per service."
+    },
+    {
+      "code": "eks",
+      "name": "Amazon EKS",
+      "category": "containers",
+      "default": true,
+      "notes": "Clusters, managed node groups and Fargate profiles per cluster."
+    },
+    {
+      "code": "ecr",
+      "name": "Amazon ECR",
+      "category": "containers",
+      "default": false,
+      "notes": "Repositories, images per repository and pull/push rate limits."
+    },
+    {
+      "code": "fargate",
+      "name": "AWS Fargate",
+      "category": "containers",
+      "default": false,
+      "notes": "Fargate On-Demand and Spot vCPU resource counts."
+    },
+    {
+      "code": "batch",
+      "name": "AWS Batch",
+      "category": "compute",
+      "default": false,
+      "notes": "Compute environments, job queues and job definitions."
+    },
+    {
+      "code": "autoscaling",
+      "name": "Amazon EC2 Auto Scaling",
+      "category": "compute",
+      "default": false,
+      "notes": "Auto Scaling groups and launch configurations per Region."
+    },
+    {
+      "code": "elasticbeanstalk",
+      "name": "AWS Elastic Beanstalk",
+      "category": "compute",
+      "default": false,
+      "notes": "Applications, environments and application versions."
+    },
+    {
+      "code": "vpc",
+      "name": "Amazon VPC",
+      "category": "networking",
+      "default": true,
+      "notes": "VPCs, subnets, route tables, NAT gateways and security group rules per Region."
+    },
+    {
+      "code": "elasticloadbalancing",
+      "name": "Elastic Load Balancing",
+      "category": "networking",
+      "default": true,
+      "notes": "Load balancers, listeners, targets and rules per load balancer."
+    },
+    {
+      "code": "route53",
+      "name": "Amazon Route 53",
+      "category": "networking",
+      "default": true,
+      "notes": "Hosted zones, records per zone and health checks; account-level and global."
+    },
+    {
+      "code": "route53resolver",
+      "name": "Amazon Route 53 Resolver",
+      "category": "networking",
+      "default": false,
+      "notes": "Resolver endpoints and rules."
+    },
+    {
+      "code": "cloudfront",
+      "name": "Amazon CloudFront",
+      "category": "networking",
+      "default": false,
+      "notes": "Distributions, origins and cache behaviors; global quotas."
+    },
+    {
+      "code": "directconnect",
+      "name": "AWS Direct Connect",
+      "category": "networking",
+      "default": false,
+      "notes": "Connections, virtual interfaces and gateways."
+    },
+    {
+      "code": "AWSCloudMap",
+      "name": "AWS Cloud Map",
+      "category": "networking",
+      "default": false,
+      "notes": "Namespaces, services and instances per service."
+    },
+    {
+      "code": "apigateway",
+      "name": "Amazon API Gateway",
+      "category": "integration",
+      "default": true,
+      "notes": "APIs, stages, usage plans and throttle limits per Region."
+    },
+    {
+      "code": "sqs",
+      "name": "Amazon SQS",
+      "category": "integration",
+      "default": true,
+      "notes": "Mostly rate quotas for FIFO throughput; message size and queue counts are fixed."
+    },
+    {
+      "code": "sns",
+      "name": "Amazon SNS",
+      "category": "integration",
+      "default": true,
+      "notes": "Topics, subscriptions and publish throughput per Region."
+    },
+    {
+      "code": "states",
+      "name": "AWS Step Functions",
+      "category": "integration",
+      "default": true,
+      "notes": "State machines, activities and API throttling per Region."
+    },
+    {
+      "code": "events",
+      "name": "Amazon EventBridge",
+      "category": "integration",
+      "default": false,
+      "notes": "Rules per bus, event buses and PutEvents throttle."
+    },
+    {
+      "code": "appsync",
+      "name": "AWS AppSync",
+      "category": "integration",
+      "default": false,
+      "notes": "GraphQL APIs and resolver request rates."
+    },
+    {
+      "code": "mq",
+      "name": "Amazon MQ",
+      "category": "integration",
+      "default": false,
+      "notes": "Brokers, configurations and users per broker."
+    },
+    {
+      "code": "kinesis",
+      "name": "Amazon Kinesis Data Streams",
+      "category": "analytics",
+      "default": true,
+      "notes": "Shards per Region and stream count."
+    },
+    {
+      "code": "firehose",
+      "name": "Amazon Data Firehose",
+      "category": "analytics",
+      "default": false,
+      "notes": "Delivery streams per Region and throughput."
+    },
+    {
+      "code": "kafka",
+      "name": "Amazon MSK",
+      "category": "analytics",
+      "default": false,
+      "notes": "Brokers, clusters and storage per broker."
+    },
+    {
+      "code": "glue",
+      "name": "AWS Glue",
+      "category": "analytics",
+      "default": false,
+      "notes": "Jobs, crawlers, triggers and DPUs."
+    },
+    {
+      "code": "athena",
+      "name": "Amazon Athena",
+      "category": "analytics",
+      "default": false,
+      "notes": "Concurrent queries (DML and DDL) and workgroups."
+    },
+    {
+      "code": "redshift",
+      "name": "Amazon Redshift",
+      "category": "analytics",
+      "default": false,
+      "notes": "Nodes, clusters and snapshots per Region."
+    },
+    {
+      "code": "elasticmapreduce",
+      "name": "Amazon EMR",
+      "category": "analytics",
+      "default": false,
+      "notes": "Concurrent clusters and instance counts."
+    },
+    {
+      "code": "es",
+      "name": "Amazon OpenSearch Service",
+      "category": "analytics",
+      "default": true,
+      "notes": "Domains, instances per domain and EBS volume sizes."
+    },
+    {
+      "code": "sagemaker",
+      "name": "Amazon SageMaker",
+      "category": "machine-learning",
+      "default": true,
+      "notes": "Instance-type quotas for training, endpoints and notebooks; frequent cause of failed jobs."
+    },
+    {
+      "code": "bedrock",
+      "name": "Amazon Bedrock",
+      "category": "machine-learning",
+      "default": true,
+      "notes": "Tokens and requests per minute per model. Usage needs the bedrock_usage plug-in because Service Quotas has no usage metric for these."
+    },
+    {
+      "code": "textract",
+      "name": "Amazon Textract",
+      "category": "machine-learning",
+      "default": false,
+      "notes": "Transactions per second per API."
+    },
+    {
+      "code": "comprehend",
+      "name": "Amazon Comprehend",
+      "category": "machine-learning",
+      "default": false,
+      "notes": "Requests per second and document size limits."
+    },
+    {
+      "code": "rekognition",
+      "name": "Amazon Rekognition",
+      "category": "machine-learning",
+      "default": false,
+      "notes": "Transactions per second per API."
+    },
+    {
+      "code": "dynamodb",
+      "name": "Amazon DynamoDB",
+      "category": "database",
+      "default": true,
+      "notes": "Tables per Region and account-level read/write capacity."
+    },
+    {
+      "code": "rds",
+      "name": "Amazon RDS",
+      "category": "database",
+      "default": true,
+      "notes": "DB instances, clusters, snapshots and parameter groups per Region."
+    },
+    {
+      "code": "elasticache",
+      "name": "Amazon ElastiCache",
+      "category": "database",
+      "default": true,
+      "notes": "Nodes, clusters and parameter groups per Region."
+    },
+    {
+      "code": "dax",
+      "name": "Amazon DynamoDB Accelerator",
+      "category": "database",
+      "default": false,
+      "notes": "Nodes and clusters per Region."
+    },
+    {
+      "code": "elasticfilesystem",
+      "name": "Amazon EFS",
+      "category": "storage",
+      "default": false,
+      "notes": "File systems and access points per Region."
+    },
+    {
+      "code": "ebs",
+      "name": "Amazon EBS",
+      "category": "storage",
+      "default": true,
+      "notes": "Volume and snapshot storage in TiB per volume type, and snapshot counts."
+    },
+    {
+      "code": "glacier",
+      "name": "Amazon S3 Glacier",
+      "category": "storage",
+      "default": false,
+      "notes": "Vault counts and retrieval request rates."
+    },
+    {
+      "code": "backup",
+      "name": "AWS Backup",
+      "category": "storage",
+      "default": false,
+      "notes": "Backup plans, vaults and concurrent jobs."
+    },
+    {
+      "code": "fsx",
+      "name": "Amazon FSx",
+      "category": "storage",
+      "default": false,
+      "notes": "File systems, throughput capacity and storage capacity."
+    },
+    {
+      "code": "transfer",
+      "name": "AWS Transfer Family",
+      "category": "storage",
+      "default": false,
+      "notes": "Servers and users per server."
+    },
+    {
+      "code": "cloudformation",
+      "name": "AWS CloudFormation",
+      "category": "management",
+      "default": true,
+      "notes": "Stacks, stack sets and resources per stack."
+    },
+    {
+      "code": "logs",
+      "name": "Amazon CloudWatch Logs",
+      "category": "management",
+      "default": true,
+      "notes": "Log groups, metric filters and API request rates."
+    },
+    {
+      "code": "monitoring",
+      "name": "Amazon CloudWatch",
+      "category": "management",
+      "default": false,
+      "notes": "Alarms, dashboards and GetMetricData request rates."
+    },
+    {
+      "code": "ssm",
+      "name": "AWS Systems Manager",
+      "category": "management",
+      "default": false,
+      "notes": "Parameters, documents and automation executions."
+    },
+    {
+      "code": "config",
+      "name": "AWS Config",
+      "category": "management",
+      "default": false,
+      "notes": "Rules and conformance packs per Region."
+    },
+    {
+      "code": "cloudtrail",
+      "name": "AWS CloudTrail",
+      "category": "management",
+      "default": false,
+      "notes": "Trails per Region and event selectors per trail."
+    },
+    {
+      "code": "servicecatalog",
+      "name": "AWS Service Catalog",
+      "category": "management",
+      "default": false,
+      "notes": "Portfolios, products and provisioned products."
+    },
+    {
+      "code": "organizations",
+      "name": "AWS Organizations",
+      "category": "management",
+      "default": false,
+      "notes": "Accounts, OUs and policies per organization; global."
+    },
+    {
+      "code": "xray",
+      "name": "AWS X-Ray",
+      "category": "management",
+      "default": false,
+      "notes": "Sampling rules and trace segment rates."
+    },
+    {
+      "code": "kms",
+      "name": "AWS Key Management Service",
+      "category": "security",
+      "default": true,
+      "notes": "Customer managed keys, aliases, grants and cryptographic request rates."
+    },
+    {
+      "code": "secretsmanager",
+      "name": "AWS Secrets Manager",
+      "category": "security",
+      "default": true,
+      "notes": "Secrets per Region and API request rates."
+    },
+    {
+      "code": "acm",
+      "name": "AWS Certificate Manager",
+      "category": "security",
+      "default": false,
+      "notes": "Certificates per account and per year."
+    },
+    {
+      "code": "iam",
+      "name": "AWS IAM",
+      "category": "security",
+      "default": false,
+      "notes": "Roles, users, groups and policies; global quotas."
+    },
+    {
+      "code": "wafv2",
+      "name": "AWS WAF",
+      "category": "security",
+      "default": false,
+      "notes": "Web ACLs, rule groups and IP sets per Region."
+    },
+    {
+      "code": "cognito-idp",
+      "name": "Amazon Cognito User Pools",
+      "category": "security",
+      "default": false,
+      "notes": "User pools, app clients and API request rates."
+    },
+    {
+      "code": "guardduty",
+      "name": "Amazon GuardDuty",
+      "category": "security",
+      "default": false,
+      "notes": "Members and detectors per Region."
+    },
+    {
+      "code": "codebuild",
+      "name": "AWS CodeBuild",
+      "category": "developer-tools",
+      "default": false,
+      "notes": "Concurrent builds and build projects."
+    },
+    {
+      "code": "codepipeline",
+      "name": "AWS CodePipeline",
+      "category": "developer-tools",
+      "default": false,
+      "notes": "Pipelines per Region and actions per stage."
+    }
+  ]
+}

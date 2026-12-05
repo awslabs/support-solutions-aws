@@ -1,0 +1,119 @@
+{
+ "trust": {
+  "Version": "2012-10-17",
+  "Statement": [
+   {
+    "Sid": "AssumeWithExternalId",
+    "Effect": "Allow",
+    "Principal": {
+     "AWS": [
+      "<hub agent role>",
+      "<hub scanner role>"
+     ]
+    },
+    "Action": "sts:AssumeRole",
+    "Condition": {
+     "StringEquals": {
+      "sts:ExternalId": "0123456789abcdef0123456789abcdef",
+      "aws:PrincipalAccount": "123456789012"
+     }
+    }
+   },
+   {
+    "Sid": "AllowMultiAccountQuotaAgentSessionTags",
+    "Effect": "Allow",
+    "Principal": {
+     "AWS": [
+      "<hub agent role>",
+      "<hub scanner role>"
+     ]
+    },
+    "Action": "sts:TagSession",
+    "Condition": {
+     "StringEquals": {
+      "aws:PrincipalAccount": "123456789012"
+     },
+     "ForAllValues:StringEquals": {
+      "aws:TagKeys": [
+       "qs-actor",
+       "qs-correlation"
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "policies": [
+  {
+   "PolicyDocument": {
+    "Version": "2012-10-17",
+    "Statement": [
+     {
+      "Sid": "ServiceQuotasRead",
+      "Effect": "Allow",
+      "Action": [
+       "servicequotas:Get*",
+       "servicequotas:List*"
+      ],
+      "Resource": "*"
+     },
+     {
+      "Sid": "CloudWatchRead",
+      "Effect": "Allow",
+      "Action": [
+       "cloudwatch:GetMetricData",
+       "cloudwatch:GetMetricStatistics",
+       "cloudwatch:ListMetrics"
+      ],
+      "Resource": "*"
+     },
+     {
+      "Sid": "ResourceCountsForWhatIf",
+      "Effect": "Allow",
+      "Action": [
+       "ec2:DescribeInstances",
+       "ec2:DescribeInstanceTypes",
+       "ec2:DescribeVolumes",
+       "ec2:DescribeVpcs",
+       "ec2:DescribeSubnets",
+       "ec2:DescribeSecurityGroups",
+       "ec2:DescribeNetworkInterfaces",
+       "ec2:DescribeAddresses",
+       "ec2:DescribeNatGateways",
+       "ec2:DescribeInternetGateways",
+       "elasticloadbalancing:Describe*"
+      ],
+      "Resource": "*"
+     },
+     {
+      "Sid": "CloudTrailLookup",
+      "Effect": "Allow",
+      "Action": "cloudtrail:LookupEvents",
+      "Resource": "*"
+     },
+     {
+      "Sid": "ThrottleEventQueries",
+      "Effect": "Allow",
+      "Action": [
+       "logs:DescribeLogGroups",
+       "logs:StartQuery",
+       "logs:GetQueryResults",
+       "logs:StopQuery"
+      ],
+      "Resource": "*"
+     },
+     {
+      "Sid": "TrustedAdvisorServiceLimits",
+      "Effect": "Allow",
+      "Action": [
+       "support:DescribeTrustedAdvisorChecks",
+       "support:DescribeTrustedAdvisorCheckResult"
+      ],
+      "Resource": "*"
+     }
+    ]
+   },
+   "PolicyName": "MultiAccountQuotaAgentReadOnly"
+  }
+ ]
+}

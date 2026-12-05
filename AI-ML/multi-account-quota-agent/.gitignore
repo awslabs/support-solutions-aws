@@ -1,0 +1,43 @@
+# Dependencies and build output
+node_modules/
+build/
+dist/
+coverage/
+cdk.out/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+frontend/public/config.json
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+
+# Reports written by the verification scripts
+verification-report*.json
+verify-report*.json
+cost.json
+e2e-screenshots/
+
+# Agent, scanner and tooling working files
+.claude/
+.kiro/
+.amazonq/
+.semgrep/
+*.sarif
+bandit-report*
+.secrets.baseline.tmp

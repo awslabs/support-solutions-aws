@@ -1,0 +1,40 @@
+{
+  "name": "multi-account-quota-agent-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT-0",
+  "dependencies": {
+    "@cloudscape-design/chat-components": "^1.0.177",
+    "@cloudscape-design/code-view": "^3.0.185",
+    "@cloudscape-design/collection-hooks": "^1.0.110",
+    "@cloudscape-design/components": "^3.0.1391",
+    "@cloudscape-design/global-styles": "^1.0.71",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-markdown": "^9.0.1",
+    "react-scripts": "5.0.1",
+    "remark-gfm": "^4.0.0"
+  },
+  "scripts": {
+    "start": "react-scripts start",
+    "build": "react-scripts build",
+    "test": "react-scripts test --watchAll=false"
+  },
+  "browserslist": {
+    "production": [
+      ">0.2%",
+      "not dead",
+      "not op_mini all"
+    ],
+    "development": [
+      "last 1 chrome version",
+      "last 1 firefox version",
+      "last 1 safari version"
+    ]
+  },
+  "jest": {
+    "transformIgnorePatterns": [
+      "node_modules/(?!(@cloudscape-design)/)"
+    ]
+  }
+}
