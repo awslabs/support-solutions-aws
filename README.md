@@ -26,6 +26,7 @@ does, how to deploy it, and how to clean it up.
 |----------|-------------|
 | [Operational Event Insights MCP Server on AWS](Operations/operational-event-insights-mcp-server-on-aws/) | A local, read-only MCP server that lets AI assistants answer "is it us or is it AWS?" by querying AWS Health events, affected resources, and organization-wide events with your own credentials. |
 | [Service Lifecycle Tracker on AWS](Operations/service-lifecycle-tracker/) | Automatically track AWS service deprecations, find the resources in your account that are affected, and manage remediation. |
+| [Centralized Dashboard for Agent-Driven Operational Investigations on AWS](Operations/centralized-dashboard-for-agent-driven-operational-investigations-on-aws/) | Consolidates AWS DevOps Agent investigations and recommendations from every account and Region into one Amazon QuickSight dashboard. One-way, read-only, and serverless — no agents, crawlers, or pipelines to run. |
 
 ## Contributing
 
