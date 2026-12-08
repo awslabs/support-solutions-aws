@@ -1,0 +1,60 @@
+{
+  "Comment": "Least-privilege permissions policy for the hub collector Lambda execution role. List/Describe actions use Resource '*' because SageMaker list/describe APIs do not support resource-level scoping; all writes (AssumeRole, PutMetricData, Publish, SQS) are scoped. Replace ACCOUNT_ID, REGION, and the placeholder ARNs at deploy time (the IaC template wires these).",
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "SageMakerReadOnly",
+      "Effect": "Allow",
+      "Action": [
+        "sagemaker:ListEndpoints",
+        "sagemaker:DescribeEndpoint",
+        "sagemaker:DescribeEndpointConfig",
+        "sagemaker:DescribeModel",
+        "sagemaker:ListInferenceComponents",
+        "sagemaker:DescribeInferenceComponent",
+        "sagemaker:ListClusters",
+        "sagemaker:DescribeCluster"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "AssumeSpokeRolesCrossAccount",
+      "Effect": "Allow",
+      "Action": "sts:AssumeRole",
+      "Resource": "arn:aws:iam::*:role/EolScannerSpokeRole"
+    },
+    {
+      "Sid": "PublishDaysToEolMetricOnly",
+      "Effect": "Allow",
+      "Action": "cloudwatch:PutMetricData",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "cloudwatch:namespace": "SageMaker/ContainerEOL"
+        }
+      }
+    },
+    {
+      "Sid": "PublishAlertsToTopicOnly",
+      "Effect": "Allow",
+      "Action": "sns:Publish",
+      "Resource": "arn:aws:sns:REGION:ACCOUNT_ID:eol-scanner-alerts"
+    },
+    {
+      "Sid": "SendFailuresToDlq",
+      "Effect": "Allow",
+      "Action": "sqs:SendMessage",
+      "Resource": "arn:aws:sqs:REGION:ACCOUNT_ID:eol-scanner-dlq"
+    },
+    {
+      "Sid": "WriteOwnLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:REGION:ACCOUNT_ID:log-group:/eol-scanner/collector:*"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "title": "Guidance for SageMaker AI Container Support Lifecycle on AWS",
+  "persona": "ML platform engineers, site reliability engineers, and security and operations teams who run Amazon SageMaker AI endpoints across many AWS accounts and Regions.",
+  "customer_pain_point": "A prebuilt SageMaker container stops receiving security, driver, and library patches one year after its release, yet the endpoint keeps serving on the unpatched image. No AWS service signals this: there is no Trusted Advisor check, no AWS Health event, and no console badge. Finding the image is also slow. For an inference component it sits several layers down (endpoint, inference component, model, image), and the images are spread across many accounts and Regions.",
+  "use_case_description": "On a schedule, an AWS Lambda function finds the AWS Deep Learning Containers images behind Amazon SageMaker AI endpoints, inference components, and HyperPod clusters, in one account or across accounts and Regions. It computes each image's End of Patch (EOP) date and classifies it. It publishes Amazon CloudWatch metrics, sends an Amazon Simple Notification Service (Amazon SNS) alert only when an image changes status, and optionally writes an HTML and CSV inventory report to a private Amazon Simple Storage Service (Amazon S3) bucket. An optional weekly function keeps the release data current.",
+  "workload_type": "Container lifecycle monitoring for ML inference hosting (decision support, not remediation).",
+  "constraints": [
+    "Read-only: the collector lists and describes SageMaker AI resources and never changes them.",
+    "Deterministic: the End of Patch date and status are computed in code from published release data.",
+    "Multi-account access uses an AWS Security Token Service (AWS STS) AssumeRole with an ExternalId, into a read-only role that AWS CloudFormation StackSets deploys.",
+    "The report is private and is not served to any audience."
+  ],
+  "requirements": [
+    "Report the status of every container image across the configured accounts and Regions.",
+    "Alert the operations team before an image stops receiving patches, and only when its status changes.",
+    "Report a failed run through a dead-letter queue and an alarm."
+  ]
+}

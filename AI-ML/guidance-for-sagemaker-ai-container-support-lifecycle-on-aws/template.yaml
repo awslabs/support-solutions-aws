@@ -1,0 +1,817 @@
+# Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+# SPDX-License-Identifier: MIT-0
+
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Guidance for SageMaker AI Container Support Lifecycle on AWS (hub stack).
+  Scheduled collector Lambda that inventories live SageMaker DLC/DJL-LMI
+  containers and surfaces their End of Patch (EOP) status. Read-only against SageMaker;
+  writes only CloudWatch metrics, SNS alerts, the DynamoDB status table, and
+  the optional private S3 inventory report.
+
+Parameters:
+  ScheduleExpression:
+    Type: String
+    Default: rate(1 day)
+    Description: EventBridge schedule for the collector run.
+  AlertLeadDays:
+    Type: Number
+    Default: 90
+    Description: Raise the runway alert this many days before End of Patch.
+  MetadataMaxAgeDays:
+    Type: Number
+    Default: 30
+    Description: Classify containers as unknown/verify if bundled metadata is older than this.
+  MissedRunAlarmDays:
+    Type: Number
+    Default: 2
+    MinValue: 1
+    MaxValue: 7
+    Description: >
+      Days without a completed run before the eol-scanner-missed-run alarm rings. With the default daily
+      schedule, 2 tolerates one late run. If you schedule runs less often than daily, set this to the
+      days between runs plus one, up to 7.
+  LogRetentionDays:
+    Type: Number
+    Default: 365
+    AllowedValues: [1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1096, 1827, 2192, 2557, 2922, 3288, 3653]
+    Description: >
+      Days to keep the function logs in Amazon CloudWatch Logs. The logs hold account IDs, Regions,
+      and endpoint names. Lower the value to match your data retention policy.
+  MetricStrategy:
+    Type: String
+    Default: emf
+    AllowedValues: [emf, per-endpoint, aggregate]
+    Description: >
+      Controls CloudWatch custom-metric cardinality (and cost). 'per-endpoint'
+      emits one DaysToEOL metric per endpoint and can be expensive at scale.
+  AllowedSpokeRoleArnPattern:
+    Type: String
+    Default: ""
+    Description: >
+      Cross-account spoke role ARN pattern the collector may assume. Empty =
+      single-account (no cross-account assume).
+  ScanRegions:
+    Type: String
+    Default: ""
+    Description: >
+      Comma-separated Regions to scan. Empty = the collector's own Region only.
+  SpokeRoleArns:
+    Type: String
+    Default: ""
+    Description: >
+      Comma-separated spoke role ARNs to assume for cross-account scanning. Each
+      must match AllowedSpokeRoleArnPattern. Empty = single-account.
+  ScanHubAccount:
+    Type: String
+    Default: auto
+    AllowedValues: [auto, "true", "false"]
+    Description: >
+      Also scan the account this stack runs in. 'auto' scans it only when
+      SpokeRoleArns is empty. Set 'true' when the hub account also runs
+      SageMaker AI endpoints alongside the spoke accounts.
+  ExternalId:
+    Type: String
+    Default: ""
+    NoEcho: true
+    Description: >
+      ExternalId required when assuming spoke roles (confused-deputy defense).
+      Must match the ExternalId the spoke roles require.
+  MaxRetryAttempts:
+    Type: Number
+    Default: 5
+    Description: Max SDK retry attempts for throttled/transient SageMaker and STS calls.
+  MaxConcurrentTargets:
+    Type: Number
+    Default: 8
+    MinValue: 1
+    MaxValue: 32
+    Description: >
+      Number of account/Region targets scanned in parallel. Each target is a
+      different account or Region, so parallel scans do not share API limits.
+  RetryMode:
+    Type: String
+    Default: standard
+    AllowedValues: [standard, adaptive]
+    Description: >
+      SDK retry mode (both apply exponential backoff with jitter). 'adaptive'
+      adds client-side rate limiting for large cross-account fan-outs.
+  EnableHtmlInventory:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: >
+      Write a private HTML report and a CSV file to an S3 bucket each run. The
+      bucket has Block Public Access on and is NOT served anywhere.
+  EnableAccessLogging:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: >
+      Write S3 server access logs for the buckets this stack creates to a dedicated log bucket.
+      The log bucket blocks public access, requires TLS, is encrypted, and expires its objects after
+      AccessLogRetentionDays.
+  AccessLogRetentionDays:
+    Type: Number
+    Default: 90
+    MinValue: 1
+    MaxValue: 3650
+    Description: Days to keep S3 server access logs. Used only when EnableAccessLogging is true.
+  AlarmNotificationTopicArn:
+    Type: String
+    Default: ""
+    Description: Existing SNS topic ARN for alerts. Empty = self-provision a KMS-encrypted topic.
+
+  EnableDataRefresh:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: >
+      Keep the End of Patch data current without redeploying. A scheduled function
+      copies the published data file into a private S3 bucket after checking it,
+      and the scanner uses it when it is newer than the bundled data. With "false"
+      the scanner uses only the data bundled in the package, which ages out after
+      MetadataMaxAgeDays.
+  DataRefreshSchedule:
+    Type: String
+    Default: rate(7 days)
+    Description: EventBridge schedule for the data refresh function. Used only when EnableDataRefresh is true.
+  DataSourceUrl:
+    Type: String
+    Default: https://raw.githubusercontent.com/awslabs/support-solutions-aws/main/AI-ML/guidance-for-sagemaker-ai-container-support-lifecycle-on-aws/src/eol/data/dlc_available_images.json
+    AllowedPattern: '^https://raw\.githubusercontent\.com/[A-Za-z0-9._/-]+\.json$'
+    ConstraintDescription: Must be an https://raw.githubusercontent.com/ URL that ends in .json.
+    Description: Where the refresh function downloads the data file from. Use your own fork to control what it publishes.
+Conditions:
+  SelfProvisionTopic: !Equals [!Ref AlarmNotificationTopicArn, ""]
+  HasCrossAccount: !Not [!Equals [!Ref AllowedSpokeRoleArnPattern, ""]]
+  EnableInventory: !Equals [!Ref EnableHtmlInventory, "true"]
+  EnableDataRefresh: !Equals [!Ref EnableDataRefresh, "true"]
+  EnableAccessLogging: !Equals [!Ref EnableAccessLogging, "true"]
+
+Resources:
+  # Dedicated destination for S3 server access logs. It exists only when EnableAccessLogging is true.
+  # Block Public Access on, owner-enforced (no ACLs), TLS-only, encrypted, and expiring. S3 delivers
+  # access logs only to a bucket that uses SSE-S3, so this bucket does not use a KMS key.
+  AccessLogBucket:
+    Type: AWS::S3::Bucket
+    Condition: EnableAccessLogging
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_18
+            comment: >
+              This is the destination for the access logs of the other buckets. Logging it to
+              itself would write a log object for every log delivery, and logging it to another
+              bucket only moves the same question.
+          - id: CKV_AWS_145
+            comment: >
+              S3 delivers server access logs only to a bucket encrypted with SSE-S3, so a KMS key
+              cannot be used here. The bucket is encrypted at rest with SSE-S3.
+      guard:
+        SuppressedRules:
+          # This bucket is the log destination; see the CKV_AWS_18 reason above.
+          - S3_BUCKET_LOGGING_ENABLED
+          # S3 delivers server access logs only to a bucket encrypted with SSE-S3; see the CKV_AWS_145 reason above.
+          - S3_DEFAULT_ENCRYPTION_KMS
+          # Object Lock is not needed. The bucket holds access logs that expire on a schedule.
+          - S3_BUCKET_DEFAULT_LOCK_ENABLED
+          # The rule needs an AccessControl property. ACLs are disabled (BucketOwnerEnforced) and Block Public Access is on, so no ACL exists to set.
+          - S3_BUCKET_NO_PUBLIC_RW_ACL
+    Properties:
+      BucketName: !Sub "eol-scanner-accesslogs-${AWS::AccountId}-${AWS::Region}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      VersioningConfiguration:
+        Status: Enabled
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-access-logs
+            Status: Enabled
+            ExpirationInDays: !Ref AccessLogRetentionDays
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 1
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 7
+  AccessLogBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Condition: EnableAccessLogging
+    Properties:
+      Bucket: !Ref AccessLogBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource:
+              - !GetAtt AccessLogBucket.Arn
+              - !Sub "${AccessLogBucket.Arn}/*"
+            Condition:
+              Bool:
+                "aws:SecureTransport": false
+          # Only S3 server access log delivery for this stack's buckets in this account can write.
+          - Sid: AllowS3ServerAccessLogDelivery
+            Effect: Allow
+            Principal:
+              Service: logging.s3.amazonaws.com
+            Action: s3:PutObject
+            Resource: !Sub "${AccessLogBucket.Arn}/*"
+            Condition:
+              StringEquals:
+                "aws:SourceAccount": !Ref AWS::AccountId
+              ArnLike:
+                "aws:SourceArn":
+                  - !Sub "arn:${AWS::Partition}:s3:::eol-scanner-inventory-${AWS::AccountId}-${AWS::Region}"
+                  - !Sub "arn:${AWS::Partition}:s3:::eol-scanner-data-${AWS::AccountId}-${AWS::Region}"
+  # CloudWatch alarms cannot publish to a topic encrypted with the AWS managed
+  # key alias/aws/sns, because that key's policy cannot grant them access. The
+  # self-provisioned topic uses this customer managed key instead, so the
+  # dead-letter queue alarm can notify you. If you bring your own topic with
+  # AlarmNotificationTopicArn, it must allow CloudWatch alarms the same way.
+  AlertTopicKey:
+    Type: AWS::KMS::Key
+    Condition: SelfProvisionTopic
+    Properties:
+      Description: Encrypts the scanner alert topic.
+      EnableKeyRotation: true
+      KeyPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: EnableAccountAdministration
+            Effect: Allow
+            Principal:
+              AWS: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"
+            Action: kms:*
+            Resource: "*"
+          - Sid: AllowCloudWatchAlarmsInThisAccount
+            Effect: Allow
+            Principal:
+              Service: cloudwatch.amazonaws.com
+            Action:
+              - kms:Decrypt
+              - kms:GenerateDataKey*
+            Resource: "*"
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnLike:
+                aws:SourceArn: !Sub "arn:${AWS::Partition}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:*"
+
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Condition: SelfProvisionTopic
+    Properties:
+      TopicName: eol-scanner-alerts
+      KmsMasterKeyId: !GetAtt AlertTopicKey.Arn
+
+  CollectorDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: eol-scanner-dlq
+      MessageRetentionPeriod: 1209600
+      # Encrypted at rest with the AWS managed key for Amazon SQS, which has no monthly charge.
+      KmsMasterKeyId: alias/aws/sqs
+
+  # Partial failures (one account/Region) are tolerated and surfaced via the
+  # FailedTargets metric, not the DLQ. The DLQ captures only a whole-run
+  # invocation failure; alarm when anything lands there.
+  DlqDepthAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: eol-scanner-dlq-not-empty
+      AlarmDescription: >
+        The collector dead-letter queue has messages — a whole-run invocation
+        failed and should be investigated.
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt CollectorDlq.QueueName
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !If [SelfProvisionTopic, !Ref AlertTopic, !Ref AlarmNotificationTopicArn]
+
+  # Durable per-image band state, so alerts fire only on band transitions.
+  StateTable:
+    Type: AWS::DynamoDB::Table
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_119
+            comment: >
+              The table holds only a per-image band string keyed by image. It is encrypted
+              at rest with DynamoDB's own key and holds no sensitive data, so a customer
+              managed key adds key management and cost for operational metadata. See
+              docs/security-scanning.md.
+      guard:
+        SuppressedRules:
+          # The table is encrypted with DynamoDB's own key; see the CKV_AWS_119 reason above.
+          - DYNAMODB_TABLE_ENCRYPTED_KMS
+    Properties:
+      TableName: eol-scanner-state
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: image_key
+          AttributeType: S
+      KeySchema:
+        - AttributeName: image_key
+          KeyType: HASH
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+  # Private inventory bucket: Block Public Access on, owner-enforced (no ACLs),
+  # encrypted, TLS-only, not served. Serving it to any audience must go through
+  # an authentication gate first.
+  InventoryBucket:
+    Type: AWS::S3::Bucket
+    Condition: EnableInventory
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_18
+            comment: >
+              Server access logging is off by default. Set EnableAccessLogging to true to write
+              the access logs of this bucket to a dedicated log bucket. The bucket is private (Block
+              Public Access on all four settings), owner-enforced (no ACLs), encrypted, TLS-only,
+              and not served. See docs/security-scanning.md.
+      guard:
+        SuppressedRules:
+          # Access logging is omitted on purpose; see the CKV_AWS_18 reason above.
+          - S3_BUCKET_LOGGING_ENABLED
+          # Object Lock is not needed. The bucket holds reports, run artifacts, or one public data file that every run regenerates.
+          - S3_BUCKET_DEFAULT_LOCK_ENABLED
+          # The rule needs an AccessControl property. ACLs are disabled (BucketOwnerEnforced) and Block Public Access is on, so no ACL exists to set.
+          - S3_BUCKET_NO_PUBLIC_RW_ACL
+    Properties:
+      BucketName: !Sub "eol-scanner-inventory-${AWS::AccountId}-${AWS::Region}"
+      LoggingConfiguration: !If
+        - EnableAccessLogging
+        - DestinationBucketName: !Ref AccessLogBucket
+          LogFilePrefix: inventory/
+        - !Ref AWS::NoValue
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: aws:kms
+              KMSMasterKeyID: alias/aws/s3
+      VersioningConfiguration:
+        Status: Enabled
+
+  InventoryBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Condition: EnableInventory
+    Properties:
+      Bucket: !Ref InventoryBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource:
+              - !GetAtt InventoryBucket.Arn
+              - !Sub "${InventoryBucket.Arn}/*"
+            Condition:
+              Bool:
+                "aws:SecureTransport": false
+
+  # A target that cannot be scanned (for example, a spoke role that was removed or an ExternalId that
+  # changed) does not fail the run. It is counted in FailedTargets, so this alarm is how you learn that
+  # part of the fleet is not being checked. The alarm clears an hour later and rings again if the next
+  # run fails again.
+  FailedTargetsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: eol-scanner-failed-targets
+      AlarmDescription: >
+        One or more accounts or Regions could not be scanned in the last run, so their containers were not
+        checked. Open the function logs for the reason, for example a spoke role that was removed or an
+        ExternalId that no longer matches.
+      Namespace: SageMaker/ContainerEOL
+      MetricName: FailedTargets
+      Statistic: Maximum
+      Period: 3600
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !If [SelfProvisionTopic, !Ref AlertTopic, !Ref AlarmNotificationTopicArn]
+  # A run that never starts (a disabled schedule, a removed trigger) publishes nothing, so none of the other
+  # alarms can see it. Every run publishes FailedTargets, whatever the metric strategy, so this alarm
+  # treats a day with no FailedTargets datapoint as a breach. A new stack has no
+  # metric until its first run completes, so the alarm can ring once right after you deploy. Run one scan
+  # (deployment/deploy.sh --invoke does) to clear it.
+  MissedRunAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: eol-scanner-missed-run
+      AlarmDescription: >
+        No scan run completed in the last days set by MissedRunAlarmDays, so no metrics, reports, or alerts
+        were produced. Check that the schedule rule is enabled and that the scan function or state machine
+        can be started.
+      Namespace: SageMaker/ContainerEOL
+      MetricName: FailedTargets
+      Statistic: SampleCount
+      Period: 86400
+      EvaluationPeriods: !Ref MissedRunAlarmDays
+      DatapointsToAlarm: !Ref MissedRunAlarmDays
+      Threshold: 1
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: breaching
+      AlarmActions:
+        - !If [SelfProvisionTopic, !Ref AlertTopic, !Ref AlarmNotificationTopicArn]
+  # Private bucket for the refreshed End of Patch data. Only the refresh function writes to it,
+  # and only the scanner reads it. The scanner validates every file it reads.
+  DataBucket:
+    Type: AWS::S3::Bucket
+    Condition: EnableDataRefresh
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_18
+            comment: >
+              Server access logging is off by default. Set EnableAccessLogging to true to write
+              the access logs of this bucket to a dedicated log bucket. The bucket is private (Block
+              Public Access on all four settings), owner-enforced (no ACLs), encrypted, TLS-only,
+              and not served. See docs/security-scanning.md.
+      guard:
+        SuppressedRules:
+          # Access logging is omitted on purpose; see the CKV_AWS_18 reason above.
+          - S3_BUCKET_LOGGING_ENABLED
+          # Object Lock is not needed. The bucket holds reports, run artifacts, or one public data file that every run regenerates.
+          - S3_BUCKET_DEFAULT_LOCK_ENABLED
+          # The rule needs an AccessControl property. ACLs are disabled (BucketOwnerEnforced) and Block Public Access is on, so no ACL exists to set.
+          - S3_BUCKET_NO_PUBLIC_RW_ACL
+    Properties:
+      BucketName: !Sub "eol-scanner-data-${AWS::AccountId}-${AWS::Region}"
+      LoggingConfiguration: !If
+        - EnableAccessLogging
+        - DestinationBucketName: !Ref AccessLogBucket
+          LogFilePrefix: data/
+        - !Ref AWS::NoValue
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: aws:kms
+              KMSMasterKeyID: alias/aws/s3
+      VersioningConfiguration:
+        Status: Enabled
+  DataBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Condition: EnableDataRefresh
+    Properties:
+      Bucket: !Ref DataBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource:
+              - !GetAtt DataBucket.Arn
+              - !Sub "${DataBucket.Arn}/*"
+            Condition:
+              Bool:
+                "aws:SecureTransport": false
+  DataRefreshRole:
+    Type: AWS::IAM::Role
+    Condition: EnableDataRefresh
+    Metadata:
+      guard:
+        SuppressedRules:
+          # Each role has one inline policy scoped to that role, so no shared managed policy can widen it.
+          - IAM_NO_INLINE_POLICY_CHECK
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+      Policies:
+        - PolicyName: eol-scanner-data-refresh
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ReadAndWriteTheDataFile
+                Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                Resource: !Sub "${DataBucket.Arn}/data/dlc_available_images.json"
+              # Without list access, S3 answers a missing file with "access denied"
+              # instead of "not found", and the first run could not tell them apart.
+              - Sid: TellMissingFromDenied
+                Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt DataBucket.Arn
+                Condition:
+                  StringEquals:
+                    "s3:prefix": data/dlc_available_images.json
+  DataRefreshLogGroup:
+    Type: AWS::Logs::LogGroup
+    Condition: EnableDataRefresh
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_158
+            comment: >
+              CloudWatch Logs encrypts log data at rest with a service-owned key. A customer
+              managed key adds a monthly key charge and a key policy for the Logs service, and the
+              logs hold only account IDs, Regions, and endpoint names.
+      guard:
+        SuppressedRules:
+          # CloudWatch Logs encrypts log data at rest with a service-owned key; see the CKV_AWS_158 reason above.
+          - CLOUDWATCH_LOG_GROUP_ENCRYPTED
+          # The retention period is the LogRetentionDays parameter, which defaults to 365 days. The rule cannot evaluate a parameter reference.
+          - CW_LOGGROUP_RETENTION_PERIOD_CHECK
+    Properties:
+      LogGroupName: /eol-scanner/data-refresh
+      RetentionInDays: !Ref LogRetentionDays
+  DataRefreshFunction:
+    Type: AWS::Serverless::Function
+    Condition: EnableDataRefresh
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_116
+            comment: >
+              No dead-letter queue. The function runs once a week and raises when a
+              refresh fails, and the eol-scanner-data-refresh-failed alarm reports
+              that. A queue would hold only the schedule event, which carries no
+              data worth replaying, and the next run retries anyway.
+    Properties:
+      FunctionName: eol-scanner-data-refresh
+      LoggingConfig:
+        LogGroup: !Ref DataRefreshLogGroup
+      CodeUri: src/
+      Handler: datarefresh.handler.handler
+      Runtime: python3.12
+      Role: !GetAtt DataRefreshRole.Arn
+      Timeout: 60
+      MemorySize: 256
+      ReservedConcurrentExecutions: 1
+      Environment:
+        Variables:
+          DATA_SOURCE_URL: !Ref DataSourceUrl
+          DATA_BUCKET: !Ref DataBucket
+      Events:
+        Refresh:
+          Type: Schedule
+          Properties:
+            Schedule: !Ref DataRefreshSchedule
+  # The function raises when the download fails or the data fails a check. The
+  # scanner keeps using the data it already has, so this alarm is how you learn
+  # that the data is no longer being refreshed.
+  DataRefreshFailedAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: EnableDataRefresh
+    Properties:
+      AlarmName: eol-scanner-data-refresh-failed
+      AlarmDescription: >
+        The End of Patch data refresh failed, so the scanner keeps using older data
+        and will report containers as unknown when that data passes its age limit.
+        Check the eol-scanner-data-refresh function logs.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref DataRefreshFunction
+      Statistic: Sum
+      Period: 86400
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !If [SelfProvisionTopic, !Ref AlertTopic, !Ref AlarmNotificationTopicArn]
+  # Named execution role, so cross-account spoke roles can trust a predictable
+  # ARN: arn:aws:iam::<hub-account>:role/<stack-name>-collector-<region>.
+  # IAM role names are global per account, hence the Region suffix. Requires
+  # CAPABILITY_NAMED_IAM; the name must stay within 64 characters.
+  CollectorRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      guard:
+        SuppressedRules:
+          # Each role has one inline policy scoped to that role, so no shared managed policy can widen it.
+          - IAM_NO_INLINE_POLICY_CHECK
+    Properties:
+      RoleName: !Sub "${AWS::StackName}-collector-${AWS::Region}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+      Policies:
+        - PolicyName: eol-scanner-collector
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: SageMakerReadOnly
+                Effect: Allow
+                Action:
+                  - sagemaker:ListEndpoints
+                  - sagemaker:DescribeEndpoint
+                  - sagemaker:DescribeEndpointConfig
+                  - sagemaker:DescribeModel
+                  - sagemaker:ListInferenceComponents
+                  - sagemaker:DescribeInferenceComponent
+                  - sagemaker:ListClusters
+                  - sagemaker:DescribeCluster
+                Resource: "*"
+              - Sid: PublishDaysToEolMetricOnly
+                Effect: Allow
+                Action: cloudwatch:PutMetricData
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    cloudwatch:namespace: SageMaker/ContainerEOL
+              - Sid: PublishAlerts
+                Effect: Allow
+                Action: sns:Publish
+                Resource: !If [SelfProvisionTopic, !Ref AlertTopic, !Ref AlarmNotificationTopicArn]
+              # Publishing to a topic encrypted with a customer managed key needs
+              # access to that key. Scoped to the one key, and only when the
+              # stack creates the topic.
+              - !If
+                - SelfProvisionTopic
+                - Sid: UseAlertTopicKey
+                  Effect: Allow
+                  Action:
+                    - kms:Decrypt
+                    - kms:GenerateDataKey*
+                  Resource: !GetAtt AlertTopicKey.Arn
+                - !Ref AWS::NoValue
+              - Sid: SendFailuresToDlq
+                Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !GetAtt CollectorDlq.Arn
+              - Sid: BandTransitionState
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:BatchGetItem
+                  - dynamodb:PutItem
+                  - dynamodb:BatchWriteItem
+                Resource: !GetAtt StateTable.Arn
+              - !If
+                - EnableInventory
+                - Sid: WriteInventoryReport
+                  Effect: Allow
+                  Action: s3:PutObject
+                  Resource: !Sub "${InventoryBucket.Arn}/*"
+                - !Ref AWS::NoValue
+              - !If
+                - EnableDataRefresh
+                - Sid: ReadRefreshedData
+                  Effect: Allow
+                  Action: s3:GetObject
+                  Resource: !Sub "${DataBucket.Arn}/data/dlc_available_images.json"
+                - !Ref AWS::NoValue
+              - !If
+                - EnableDataRefresh
+                - Sid: TellMissingFromDenied
+                  Effect: Allow
+                  Action: s3:ListBucket
+                  Resource: !GetAtt DataBucket.Arn
+                  Condition:
+                    StringEquals:
+                      "s3:prefix": data/dlc_available_images.json
+                - !Ref AWS::NoValue
+              - !If
+                - HasCrossAccount
+                - Sid: AssumeSpokeRoles
+                  Effect: Allow
+                  Action: sts:AssumeRole
+                  Resource: !Ref AllowedSpokeRoleArnPattern
+                - !Ref AWS::NoValue
+
+  CollectorLogGroup:
+    Type: AWS::Logs::LogGroup
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_158
+            comment: >
+              CloudWatch Logs encrypts log data at rest with a service-owned key. A customer
+              managed key adds a monthly key charge and a key policy for the Logs service, and the
+              logs hold only account IDs, Regions, and endpoint names.
+      guard:
+        SuppressedRules:
+          # CloudWatch Logs encrypts log data at rest with a service-owned key; see the CKV_AWS_158 reason above.
+          - CLOUDWATCH_LOG_GROUP_ENCRYPTED
+          # The retention period is the LogRetentionDays parameter, which defaults to 365 days. The rule cannot evaluate a parameter reference.
+          - CW_LOGGROUP_RETENTION_PERIOD_CHECK
+    Properties:
+      LogGroupName: /eol-scanner/collector
+      RetentionInDays: !Ref LogRetentionDays
+  CollectorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: eol-scanner-collector
+      LoggingConfig:
+        LogGroup: !Ref CollectorLogGroup
+      CodeUri: src/
+      Handler: collector.handler.handler
+      Runtime: python3.12
+      Role: !GetAtt CollectorRole.Arn
+      Timeout: 900
+      MemorySize: 512
+      ReservedConcurrentExecutions: 2
+      DeadLetterQueue:
+        Type: SQS
+        TargetArn: !GetAtt CollectorDlq.Arn
+      Environment:
+        Variables:
+          METRIC_NAMESPACE: SageMaker/ContainerEOL
+          METRIC_STRATEGY: !Ref MetricStrategy
+          ALERT_LEAD_DAYS: !Ref AlertLeadDays
+          METADATA_MAX_AGE_DAYS: !Ref MetadataMaxAgeDays
+          ALLOWED_SPOKE_ROLE_ARN_PATTERN: !Ref AllowedSpokeRoleArnPattern
+          SCAN_REGIONS: !Ref ScanRegions
+          SPOKE_ROLE_ARNS: !Ref SpokeRoleArns
+          SCAN_SELF: !Ref ScanHubAccount
+          EXTERNAL_ID: !Ref ExternalId
+          MAX_RETRY_ATTEMPTS: !Ref MaxRetryAttempts
+          RETRY_MODE: !Ref RetryMode
+          MAX_CONCURRENT_TARGETS: !Ref MaxConcurrentTargets
+          STATE_TABLE_NAME: !Ref StateTable
+          INVENTORY_BUCKET: !If [EnableInventory, !Ref InventoryBucket, ""]
+          DATA_BUCKET: !If [EnableDataRefresh, !Ref DataBucket, ""]
+          ALERT_TOPIC_ARN: !If [SelfProvisionTopic, !Ref AlertTopic, !Ref AlarmNotificationTopicArn]
+      Events:
+        DailyScan:
+          Type: Schedule
+          Properties:
+            Schedule: !Ref ScheduleExpression
+
+Outputs:
+  CollectorRoleArn:
+    Description: >
+      Collector execution role. Spoke roles in member accounts trust this ARN
+      (pass it to deployment/spoke-role.yaml as HubCollectorRoleArn).
+    Value: !GetAtt CollectorRole.Arn
+  CollectorFunctionArn:
+    Description: Collector Lambda ARN.
+    Value: !GetAtt CollectorFunction.Arn
+  AlertTopicArn:
+    Description: SNS topic alerts publish to.
+    Value: !If [SelfProvisionTopic, !Ref AlertTopic, !Ref AlarmNotificationTopicArn]
+  StateTableName:
+    Description: DynamoDB table holding per-image band state for transition alerts.
+    Value: !Ref StateTable
+  InventoryBucketName:
+    Condition: EnableInventory
+    Description: Private S3 bucket the HTML inventory report is written to (not served).
+    Value: !Ref InventoryBucket
+  DataBucketName:
+    Condition: EnableDataRefresh
+    Description: Private bucket holding the refreshed End of Patch data (not served).
+    Value: !Ref DataBucket

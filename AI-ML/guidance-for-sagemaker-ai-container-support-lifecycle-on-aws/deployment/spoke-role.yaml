@@ -1,0 +1,85 @@
+# Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+# SPDX-License-Identifier: MIT-0
+
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Guidance for SageMaker AI Container Support Lifecycle on AWS (spoke role). Deploy to each
+  member account, for example with CloudFormation StackSets. Creates a
+  read-only role that the hub collector assumes to list SageMaker AI
+  endpoints, inference components, and HyperPod clusters. The trust policy
+  names the hub collector role as the only principal and requires a matching
+  sts:ExternalId (confused-deputy defense). It can also require that the caller
+  belongs to your AWS Organization.
+
+Parameters:
+  HubCollectorRoleArn:
+    Type: String
+    AllowedPattern: "arn:aws[a-z-]*:iam::\\d{12}:role/.+"
+    Description: >
+      ARN of the hub collector execution role, from the hub stack output
+      CollectorRoleArn. The hub stack must be deployed first, because IAM
+      rejects a trust policy whose principal does not exist yet.
+  ExternalId:
+    Type: String
+    NoEcho: true
+    MinLength: 2
+    Description: External ID the hub passes when assuming this role. Must match the hub stack's ExternalId.
+  SpokeRoleName:
+    Type: String
+    Default: eol-scanner-spoke
+    Description: Name of the spoke role. Keep it the same in every member account so SpokeRoleArns is predictable.
+  OrganizationId:
+    Type: String
+    Default: ""
+    AllowedPattern: "^(o-[a-z0-9]{10,32})?$"
+    ConstraintDescription: Must be an AWS Organizations ID such as o-a1b2c3d4e5, or empty.
+    Description: >
+      Optional AWS Organizations ID (o-...) of the organization that owns the hub account. When set, the trust policy also
+      requires the caller to belong to that organization, on top of the hub role and the ExternalId. Leave it empty if the
+      hub account is outside an organization.
+
+Conditions:
+  RequireOrganization: !Not [!Equals [!Ref OrganizationId, ""]]
+
+Resources:
+  SpokeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Ref SpokeRoleName
+      Description: Read-only access for the SageMaker container scanner collector in the hub account.
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Ref HubCollectorRoleArn
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: !If
+                - RequireOrganization
+                - sts:ExternalId: !Ref ExternalId
+                  aws:PrincipalOrgID: !Ref OrganizationId
+                - sts:ExternalId: !Ref ExternalId
+      Policies:
+        - PolicyName: sagemaker-read-only
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: SageMakerReadOnly
+                Effect: Allow
+                Action:
+                  - sagemaker:ListEndpoints
+                  - sagemaker:DescribeEndpoint
+                  - sagemaker:DescribeEndpointConfig
+                  - sagemaker:DescribeModel
+                  - sagemaker:ListInferenceComponents
+                  - sagemaker:DescribeInferenceComponent
+                  - sagemaker:ListClusters
+                  - sagemaker:DescribeCluster
+                Resource: "*"
+
+Outputs:
+  SpokeRoleArn:
+    Description: ARN to list in the hub stack's SpokeRoleArns parameter.
+    Value: !GetAtt SpokeRole.Arn
