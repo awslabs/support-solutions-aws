@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 # SPDX-License-Identifier: MIT-0
-"""Build a sample End of Life (EOL) report from synthetic data, with no AWS account.
+"""Build a sample End of Patch (EOP) report from synthetic data, with no AWS account.
 
 Run it to see what the Guidance produces before you deploy anything. It reads a list
 of container images (``examples/sample-fleet.json`` by default), judges each one with
@@ -174,7 +174,7 @@ def _short(image_uri: str) -> str:
 def summarize(records: list[dict], *, as_of: date, snapshot: date) -> str:
     counts = Counter(r["band"] for r in records)
     lines = [
-        "SageMaker container EOP: sample report (synthetic data)",
+        "SageMaker AI container EOP: sample report (synthetic data)",
         f"As of {as_of}  |  bundled data snapshot {snapshot}  |  {len(records)} images",
         "",
     ]

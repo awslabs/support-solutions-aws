@@ -548,7 +548,7 @@ The collector runs on its schedule. To run it now:
      "eol_date": "2024-12-06",
      "eol_source": "release+6mo",
      "band": "PAST_EOL",
-     "days_to_eol": -714,
+     "days_to_eol": -732,
      "action": "Upgrade now \u2014 container is past End of Patch; no further CVE fixes.",
      "recommended_target": "0.40.0-lmi31.0.0",
      "recommended_image": "763104351884.dkr.ecr.us-east-1.amazonaws.com/djl-inference:0.40.0-lmi31.0.0-cu130",
@@ -584,7 +584,7 @@ The collector runs on its schedule. To run it now:
    shows how many containers are in each status, and `FailedTargets` shows targets the run could
    not scan.
 4. When a container enters the alert window or passes EOP, the subscribed address receives an
-   email with the subject `SageMaker container EOP: <n> past-EOP, <n> approaching`, listing each
+   email with the subject `SageMaker AI container EOP: <n> past-EOP, <n> approaching`, listing each
    affected container, its recommended upgrade target, and the image to move to. The email opens with
    the location of the full report, then the fleet counts and the five most urgent containers. Each
    container has its own block, with the recommendation on its own line. Amazon SNS sends email as plain

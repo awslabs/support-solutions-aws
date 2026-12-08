@@ -115,7 +115,7 @@ class TestAlertEmail:
 
     def test_there_is_no_location_line_without_a_report(self):
         body = self._body([_rec("PAST_EOL")], location=None)
-        assert "FULL REPORT" not in body and body.startswith("SageMaker container End of Patch alert")
+        assert "FULL REPORT" not in body and body.startswith("SageMaker AI container End of Patch alert")
 
     def test_the_counts_cover_the_whole_fleet_and_the_singular_is_right(self):
         records = [_rec("PAST_EOL", "a", -5), _rec("RUNWAY", "b"), _rec("SUPPORTED", "c"), _rec("SUPPORTED", "d"), _rec("UNKNOWN", "e")]
@@ -188,7 +188,7 @@ class TestAlertEmail:
 
     def test_the_subject_counts_the_transitions(self):
         subject, _ = format_alert([_rec("PAST_EOL"), _rec("RUNWAY", "b")], RUN, [_rec("PAST_EOL")], None)
-        assert subject == "SageMaker container EOP: 1 past-EOP, 1 approaching"
+        assert subject == "SageMaker AI container EOP: 1 past-EOP, 1 approaching"
 
     def test_process_alerts_puts_the_report_location_first(self):
         sns = FakeSNS()

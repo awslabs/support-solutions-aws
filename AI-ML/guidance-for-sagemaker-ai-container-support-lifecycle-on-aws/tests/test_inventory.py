@@ -120,7 +120,21 @@ def test_report_links_to_aws_documentation_only():
     links = re.findall(r'href="([^"]+)"', html)
     assert len(links) >= 5
     for link in links:
-        assert link.startswith(("https://docs.aws.amazon.com/", "https://aws.github.io/deep-learning-containers/")), link
+        assert link.startswith(
+            (
+                "https://docs.aws.amazon.com/",
+                "https://aws.github.io/deep-learning-containers/",
+                "https://github.com/aws/deep-learning-containers/",
+            )
+        ), link
+def test_report_explains_only_the_date_sources_it_contains():
+    records = [_rec("PAST_EOL", eol_source="published-eol"), _rec("RUNWAY", eol_source="release+6mo")]
+    html = render_html(records, RUN)
+    assert "Where an EOP date comes from" in html
+    assert "<code>published-eol</code>" in html and "<code>release+6mo</code>" in html
+    assert "release+365" not in html
+    assert "github.com/aws/deep-learning-containers/releases" in html
+    assert "Where an EOP date comes from" not in render_html([_rec("UNKNOWN", reason="not-aws-dlc")], RUN)
 def test_every_reason_the_scanner_can_give_is_explained():
     reasons = {getattr(scanner, n) for n in dir(scanner) if n.startswith("REASON_")}
     assert reasons <= set(inventory._REASON_HELP)

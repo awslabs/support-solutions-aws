@@ -1,6 +1,6 @@
 {
   "_comment": "SYNTHETIC SAMPLE DATA for scripts/demo_report.py. The accounts are documentation placeholders, every name starts with demo-, and no AWS resource exists. The image tags are real AWS Deep Learning Containers tags, chosen so that each band and each reason for an unknown result appears at least once. Edit it to try your own image URIs. An inference component with a null image is one that reports no image, such as a component that is still being created. The as_of date fixes the report date, so the sample gives the same result after the bundled data is refreshed. Pass --as-of today to see the same images judged now.",
-  "as_of": "2026-11-20",
+  "as_of": "2026-12-08",
   "images": [
     {
       "account": "123456789012",

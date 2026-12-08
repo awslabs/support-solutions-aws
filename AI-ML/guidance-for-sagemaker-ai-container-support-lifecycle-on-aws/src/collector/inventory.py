@@ -1,7 +1,7 @@
 # Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 # SPDX-License-Identifier: MIT-0
 
-"""Render the End-of-Life inventory as a static HTML report and a CSV file.
+"""Render the End of Patch (EOP) inventory as a static HTML report and a CSV file.
 
 ``render_html`` is pure (no I/O) and fully testable. ``write_report`` uploads
 the report to a private S3 bucket provisioned by the stack — Block Public Access
@@ -110,7 +110,7 @@ _REASON_HELP = {
     ),
 }
 
-# Where to find EOL dates and how to move to a newer image. Every link is an AWS page.
+# Where to find EOP dates and how to move to a newer image. Every link is an AWS page.
 _RESOURCES = [
     (
         "Prebuilt SageMaker image support policy",
@@ -159,6 +159,42 @@ def _legend_html() -> str:
     )
 
 
+# Where each EOP date comes from, keyed by the eol_source value on a record.
+_DATE_SOURCE_HELP = {
+    "published-eol": (
+        "The end of patch date listed in the Deep Learning Containers support policy.",
+        "https://aws.github.io/deep-learning-containers/reference/support_policy/",
+        "Support policy",
+    ),
+    "release+365": (
+        "An estimate for a version the support policy does not list: the release date plus 365 days.",
+        "https://aws.github.io/deep-learning-containers/reference/support_policy/",
+        "Support policy",
+    ),
+}
+_RELEASE_MONTHS_HELP = (
+    "DJL-LMI images: six calendar months after the first release of the image. The team that maintains "
+    "DJL-LMI sets this window, and a rebuild of the same release does not restart it.",
+    "https://github.com/aws/deep-learning-containers/releases",
+    "Deep Learning Containers releases",
+)
+def _date_sources_html(records: list[dict[str, Any]]) -> str:
+    """Explain each EOP date source that appears in this report."""
+    present = sorted({r["eol_source"] for r in records if r.get("eol_source")})
+    if not present:
+        return ""
+    rows = []
+    for source in present:
+        meaning, url, label = _DATE_SOURCE_HELP.get(source, _RELEASE_MONTHS_HELP)
+        rows.append(
+            f"<tr><td><code>{escape(source)}</code></td><td>{escape(meaning)}</td>"
+            f'<td><a href="{escape(url)}" rel="noopener noreferrer">{escape(label)}</a></td></tr>'
+        )
+    return (
+        "<h2>Where an EOP date comes from</h2>"
+        "<table><thead><tr><th>EOP date source</th><th>Meaning</th><th>Reference</th></tr></thead>"
+        f"<tbody>{''.join(rows)}</tbody></table>"
+    )
 def _reasons_html(records: list[dict[str, Any]]) -> str:
     """Explain each reason that appears in this report, so UNKNOWN is never a dead end."""
     present = sorted({r["reason"] for r in records if r.get("reason")})
@@ -178,7 +214,7 @@ def _reasons_html(records: list[dict[str, Any]]) -> str:
 
 
 def _resources_html() -> str:
-    """Links to find EOL dates and to upgrade an image."""
+    """Links to find EOP dates and to upgrade an image."""
     items = "".join(
         f'<li><a href="{escape(url)}" rel="noopener noreferrer">{escape(title)}</a>: {escape(note)}</li>'
         for title, url, note in _RESOURCES
@@ -237,18 +273,19 @@ def render_html(records: list[dict[str, Any]], run_time: datetime, *, notice: st
 
     return (
         "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\">"
-        "<title>SageMaker Container EOP inventory</title>"
+        "<title>SageMaker AI Container Support Lifecycle inventory</title>"
         "<style>body{font-family:system-ui,Arial,sans-serif;margin:2rem}"
         "table{border-collapse:collapse;width:100%}"
         "th,td{border:1px solid #ddd;padding:6px 8px;font-size:13px;text-align:left}"
         "th{background:#f4f4f4}tr:nth-child(even){background:#fafafa}</style></head><body>"
-        f"<h1>SageMaker Container EOP inventory</h1>"
+        "<h1>SageMaker AI Container Support Lifecycle inventory</h1>"
         f"{banner}"
         f"<p>Generated {escape(run_time.isoformat())} — {len(records)} image(s).</p>"
         f"<p>{summary}</p>"
         f"{_legend_html()}"
         f"<h2>Images</h2>"
         f"<table><thead><tr>{header}</tr></thead><tbody>{''.join(rows)}</tbody></table>"
+        f"{_date_sources_html(records)}"
         f"{_reasons_html(records)}"
         f"{_resources_html()}"
         "</body></html>"

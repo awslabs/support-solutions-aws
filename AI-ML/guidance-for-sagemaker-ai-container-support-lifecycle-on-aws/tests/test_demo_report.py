@@ -133,7 +133,7 @@ class TestTheSampleStaysTheSame:
     """The weekly data refresh moves the snapshot date. The sample must not change when it does."""
 
     def test_the_sample_file_fixes_its_own_report_date(self, loaded):
-        assert loaded[1] == "2026-11-20"
+        assert loaded[1] == "2026-12-08"
 
     def test_a_later_snapshot_date_gives_the_same_verdicts(self, loaded, metadata, records):
         refreshed = dataclasses.replace(metadata, snapshot_date=date(2027, 3, 1))
@@ -158,7 +158,7 @@ class TestOutput:
         assert sorted(p.name for p in tmp_path.iterdir()) == ["alert.txt", "inventory.csv", "inventory.html", "records.json"]
         assert D.BANNER in (tmp_path / "inventory.html").read_text()
         alert = (tmp_path / "alert.txt").read_text()
-        assert alert.startswith("Subject: SageMaker container EOP: 10 past-EOP, 3 approaching")
+        assert alert.startswith("Subject: SageMaker AI container EOP: 10 past-EOP, 3 approaching")
         assert D.BANNER in alert
         assert len(json.loads((tmp_path / "records.json").read_text())) == 26
         out = capsys.readouterr().out

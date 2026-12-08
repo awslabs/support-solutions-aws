@@ -119,11 +119,11 @@ def format_alert(
     """
     past = sum(1 for t in transitions if t.get("band") == "PAST_EOL")
     runway = sum(1 for t in transitions if t.get("band") == "RUNWAY")
-    subject = f"SageMaker container EOP: {past} past-EOP, {runway} approaching"[:100]
+    subject = f"SageMaker AI container EOP: {past} past-EOP, {runway} approaching"[:100]
     ordered = sorted(transitions, key=lambda r: (r.get("band", ""), r.get("days_to_eol") or 0))
     if records is None:
         lines = [
-            f"SageMaker container End of Patch alert ({run_time.date().isoformat()})",
+            f"SageMaker AI container End of Patch alert ({run_time.date().isoformat()})",
             f"{len(transitions)} container(s) transitioned into an alert band.",
             "",
         ]
@@ -145,7 +145,7 @@ def format_alert(
     if report_location:
         lines += [f"FULL REPORT (CSV): {report_location}", RULE, ""]
     lines += [
-        f"SageMaker container End of Patch alert, {run_time.date().isoformat()}",
+        f"SageMaker AI container End of Patch alert, {run_time.date().isoformat()}",
         *summarize(records),
         f"{_plural(len(transitions), 'container')} moved into an alert band in this run.",
         "",
@@ -165,9 +165,9 @@ def format_alert(
 def format_stale_notice(stale: list[dict[str, Any]], max_age_days: int, run_time: datetime) -> tuple[str, str]:
     """The message that says the End of Life data is out of date, and what to do about it."""
     snapshot = next((r.get("metadata_snapshot_date") for r in stale if r.get("metadata_snapshot_date")), "unknown")
-    subject = "SageMaker container EOP: data is out of date, containers cannot be judged"
+    subject = "SageMaker AI container EOP: data is out of date, containers cannot be judged"
     lines = [
-        f"SageMaker container End of Patch data warning, {run_time.date().isoformat()}",
+        f"SageMaker AI container End of Patch data warning, {run_time.date().isoformat()}",
         "",
         f"{_plural(len(stale), 'container')} could not be judged in this run, because the End of Patch data is older "
         f"than the {max_age_days}-day limit (data snapshot {snapshot}).",
