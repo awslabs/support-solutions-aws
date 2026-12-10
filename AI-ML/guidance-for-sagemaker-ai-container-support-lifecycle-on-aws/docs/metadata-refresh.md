@@ -149,10 +149,12 @@ guard in normal operation.
 
 ### Refreshing the data
 
-The data file is refreshed by hand. A maintainer runs `make refresh-data`, runs `make ci`, reads the diff, and opens a
-pull request with the result. The data is valid for `MetadataMaxAgeDays` (30 days) after its `snapshot_date`, so do this at
-least every three weeks. Stacks that turn on `EnableDataRefresh` download the file from the default branch of
-`awslabs/support-solutions-aws`, so a merged refresh reaches them within a week.
+The shared data file in `awslabs/support-solutions-aws` is updated on a best-effort basis. This Guidance promises no
+schedule for it, so check the `snapshot_date` in `src/eol/data/dlc_available_images.json` before you rely on it. Whoever
+refreshes the data runs `make refresh-data`, runs `make ci`, reads the diff, and opens a pull request with the result. The
+data is valid for `MetadataMaxAgeDays` (30 days) after its `snapshot_date`, so refresh it at least every three weeks.
+Stacks that turn on `EnableDataRefresh` download the file from the default branch of `awslabs/support-solutions-aws`
+unless you set `DataSourceUrl`, so a merged refresh reaches them within a week.
 
 The script does these things on its own:
 
