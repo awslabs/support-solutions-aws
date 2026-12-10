@@ -131,8 +131,7 @@ An image past EOP can still be pulled and run, but it no longer receives patches
 this Guidance flags. Release dates come from a snapshot of the DLC release metadata bundled with
 the function. Contributors update the snapshot in this folder through reviewed pull requests, on a
 best-effort basis and with no schedule promised, so check `snapshot_date` in
-`src/eol/data/dlc_available_images.json` before you rely on it. To control how fresh your data is, see
-[Maintain the data yourself](#maintain-the-data-yourself). A deployed stack keeps the
+`src/eol/data/dlc_available_images.json` before you rely on it. A deployed stack keeps the
 snapshot it was built with. Turn on `EnableDataRefresh` to keep it current without redeploying (see
 [Keep the data current](#keep-the-data-current)), or **redeploy at least every 30 days**. If the
 snapshot is older than `MetadataMaxAgeDays`, affected containers are classified as unknown, never as
@@ -437,30 +436,6 @@ with no schedule promised, so the function can only keep your data as current as
 to a `raw.githubusercontent.com` URL in your own fork to control what it publishes. The refresh needs outbound
 internet access, which the function has because it does not run in a VPC.
 
-### Maintain the data yourself
-
-If you need to control how fresh your data is, refresh it in your own copy of this Guidance and point your stack at it:
-
-1. Fork the repository, or copy this folder into a repository you own.
-2. From the Guidance folder, refresh the data, run the checks, and read the diff. The data decides security
-   verdicts, so review it before you merge it. Set `GITHUB_TOKEN` to avoid GitHub API rate limits.
-   ```bash
-   make refresh-data
-   make ci
-   git diff src/eol/data/dlc_available_images.json
-   ```
-3. Run these steps on a schedule that you own, for example a weekly GitHub Actions workflow in your repository that
-   opens a pull request for review. [docs/metadata-refresh.md](docs/metadata-refresh.md) has a sample workflow.
-4. Deploy with `EnableDataRefresh=true` and set `DataSourceUrl` to the raw URL of the data file in your repository.
-   The URL must start with `https://raw.githubusercontent.com/`, because the refresh function does not authenticate.
-   ```bash
-   sam deploy --stack-name eol-scanner --region us-east-1 --resolve-s3 \
-     --capabilities CAPABILITY_NAMED_IAM \
-     --parameter-overrides EnableDataRefresh=true \
-       DataSourceUrl=https://raw.githubusercontent.com/<your-account>/<your-repository>/main/<path-to>/src/eol/data/dlc_available_images.json
-   ```
-
-If you cannot use a public GitHub repository, refresh the data in your copy and redeploy at least every 30 days instead.
 
 ### Scaling to many accounts and Regions
 
