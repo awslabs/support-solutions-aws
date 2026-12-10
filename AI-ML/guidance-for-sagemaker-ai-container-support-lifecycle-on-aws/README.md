@@ -129,8 +129,10 @@ usually ship as the next LMI release. Treat the EOP date as the outer limit, and
 toward `recommended_target`, which is always the newest LMI release.
 An image past EOP can still be pulled and run, but it no longer receives patches, which is what
 this Guidance flags. Release dates come from a snapshot of the DLC release metadata bundled with
-the function. A maintainer refreshes the snapshot in this folder through a reviewed pull request
-(see [docs/metadata-refresh.md](docs/metadata-refresh.md)). A deployed stack keeps the
+the function. Contributors update the snapshot in this folder through reviewed pull requests, on a
+best-effort basis and with no schedule promised, so check `snapshot_date` in
+`src/eol/data/dlc_available_images.json` before you rely on it. To control how fresh your data is, see
+[Maintain the data yourself](#maintain-the-data-yourself). A deployed stack keeps the
 snapshot it was built with. Turn on `EnableDataRefresh` to keep it current without redeploying (see
 [Keep the data current](#keep-the-data-current)), or **redeploy at least every 30 days**. If the
 snapshot is older than `MetadataMaxAgeDays`, affected containers are classified as unknown, never as
@@ -430,9 +432,35 @@ aws lambda invoke --function-name eol-scanner-data-refresh --region us-east-1 ou
 ```
 
 A failed refresh raises the `eol-scanner-data-refresh-failed` alarm. By default the function downloads from
-the data file of this Guidance in `awslabs/support-solutions-aws`. Set `DataSourceUrl` to a
-`raw.githubusercontent.com` URL in your own fork to control what it publishes. The refresh needs outbound internet access, which the function has
-because it does not run in a VPC.
+the data file of this Guidance in `awslabs/support-solutions-aws`. That file is updated on a best-effort basis
+with no schedule promised, so the function can only keep your data as current as that file. Set `DataSourceUrl`
+to a `raw.githubusercontent.com` URL in your own fork to control what it publishes. The refresh needs outbound
+internet access, which the function has because it does not run in a VPC.
+
+### Maintain the data yourself
+
+If you need to control how fresh your data is, refresh it in your own copy of this Guidance and point your stack at it:
+
+1. Fork the repository, or copy this folder into a repository you own.
+2. From the Guidance folder, refresh the data, run the checks, and read the diff. The data decides security
+   verdicts, so review it before you merge it. Set `GITHUB_TOKEN` to avoid GitHub API rate limits.
+   ```bash
+   make refresh-data
+   make ci
+   git diff src/eol/data/dlc_available_images.json
+   ```
+3. Run these steps on a schedule that you own, for example a weekly GitHub Actions workflow in your repository that
+   opens a pull request for review. [docs/metadata-refresh.md](docs/metadata-refresh.md) has a sample workflow.
+4. Deploy with `EnableDataRefresh=true` and set `DataSourceUrl` to the raw URL of the data file in your repository.
+   The URL must start with `https://raw.githubusercontent.com/`, because the refresh function does not authenticate.
+   ```bash
+   sam deploy --stack-name eol-scanner --region us-east-1 --resolve-s3 \
+     --capabilities CAPABILITY_NAMED_IAM \
+     --parameter-overrides EnableDataRefresh=true \
+       DataSourceUrl=https://raw.githubusercontent.com/<your-account>/<your-repository>/main/<path-to>/src/eol/data/dlc_available_images.json
+   ```
+
+If you cannot use a public GitHub repository, refresh the data in your copy and redeploy at least every 30 days instead.
 
 ### Scaling to many accounts and Regions
 
@@ -664,8 +692,8 @@ though AWS publishes end of patch dates for some of them in the
 - A `SUPPORTED` verdict means the image's framework version is inside its support window. It does
   not mean that your endpoint runs the latest patches. An endpoint keeps the image that it was
   deployed with until you update it, so a supported image can still miss patches that AWS published
-  after you deployed it. AWS patches the moving tags of a DLC in place, and the full-version tags do
-  not change. Update the endpoint to pick up the patched image.
+  after you deployed it. Patch updates for Deep Learning Containers are not in-place updates, so update
+  the endpoint to a newer image to pick them up.
 - Some images carry a note, shown in the `Note` column of the report and in the alert email. AWS
   states that it cannot fully patch Ubuntu-based PyTorch 2.8 to 2.10 images, so those images show the
   note even when the version is inside its support window. The band does not change.

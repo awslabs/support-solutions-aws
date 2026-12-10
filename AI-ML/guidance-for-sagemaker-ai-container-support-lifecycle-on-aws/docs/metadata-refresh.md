@@ -149,10 +149,13 @@ guard in normal operation.
 
 ### Refreshing the data
 
-The data file is refreshed by hand. A maintainer runs `make refresh-data`, runs `make ci`, reads the diff, and opens a
-pull request with the result. The data is valid for `MetadataMaxAgeDays` (30 days) after its `snapshot_date`, so do this at
-least every three weeks. Stacks that turn on `EnableDataRefresh` download the file from the default branch of
-`awslabs/support-solutions-aws`, so a merged refresh reaches them within a week.
+The shared data file in `awslabs/support-solutions-aws` is updated on a best-effort basis. This Guidance promises no
+schedule for it, so check the `snapshot_date` in `src/eol/data/dlc_available_images.json` before you rely on it. Whoever
+refreshes the data runs `make refresh-data`, runs `make ci`, reads the diff, and opens a pull request with the result. The
+data is valid for `MetadataMaxAgeDays` (30 days) after its `snapshot_date`, so refresh it at least every three weeks.
+Stacks that turn on `EnableDataRefresh` download the file from the default branch of `awslabs/support-solutions-aws`
+unless you set `DataSourceUrl`, so a merged refresh reaches them within a week. If you need to control how fresh your
+data is, [maintain the data yourself](#maintain-the-data-yourself).
 
 The script does these things on its own:
 
@@ -177,6 +180,78 @@ It cannot decide these, so it lists them under **Needs a person** in the pull re
 
 **When you review the pull request,** read the data diff, because it decides security verdicts. Check
 each item under **Needs a person**.
+
+### Maintain the data yourself
+
+Keep a copy of this Guidance in a repository you own, refresh the data on a schedule that you set, and point your
+stack at your copy. Then your verdicts do not depend on someone else's schedule.
+
+1. Fork `awslabs/support-solutions-aws`, or copy this folder into your own repository.
+2. Add a scheduled job that runs the refresh, runs the checks, and opens a pull request for you to review. The data
+   decides security verdicts, so keep the review step. The following GitHub Actions workflow is a starting point. GitHub
+   runs workflows only from the top-level `.github/workflows` folder of a repository, so save it there. Remove the
+   `defaults` block if the Guidance is at the top level of your repository, and change the path if you moved the folder.
+   ```yaml
+   name: Refresh data
+   on:
+     schedule:
+       - cron: "17 6 * * 1"   # Mondays at 06:17 UTC
+     workflow_dispatch:
+   permissions: {}
+   concurrency:
+     group: refresh-data
+     cancel-in-progress: false
+   env:
+     BRANCH: automation/refresh-data
+   jobs:
+     refresh:
+       runs-on: ubuntu-latest
+       timeout-minutes: 20
+       permissions:
+         contents: write
+         pull-requests: write
+       defaults:
+         run:
+           working-directory: AI-ML/guidance-for-sagemaker-ai-container-support-lifecycle-on-aws
+       steps:
+         - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+         - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+           with:
+             python-version: "3.12"
+         - run: |
+             python -m pip install --upgrade pip
+             pip install -r requirements-dev.txt
+         - name: Refresh the data
+           env:
+             GITHUB_TOKEN: ${{ github.token }}
+           run: python scripts/refresh_metadata.py --report-file "$RUNNER_TEMP/refresh-report.md"
+         - name: Run the checks
+           run: make ci
+         - name: Open a pull request
+           env:
+             GH_TOKEN: ${{ github.token }}
+           run: |
+             set -euo pipefail
+             git config user.name "github-actions[bot]"
+             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+             git switch -C "$BRANCH"
+             git add src/eol/data/dlc_available_images.json
+             if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
+             git commit --message "Refresh the End of Patch data"
+             git push --force origin "$BRANCH"
+             if [ "$(gh pr list --head "$BRANCH" --state open --json number --jq length)" = "0" ]; then
+               gh pr create --head "$BRANCH" --title "Refresh the End of Patch data" \
+                 --body-file "$RUNNER_TEMP/refresh-report.md"
+             fi
+   ```
+   The job needs one repository setting: **Settings, Actions, General, "Allow GitHub Actions to create and approve
+   pull requests"**. GitHub pauses scheduled workflows in a repository with no activity for 60 days, so start the job
+   by hand in that case. Items that the report lists under **Needs a person** need your decision before you merge.
+3. Deploy with `EnableDataRefresh=true` and set `DataSourceUrl` to the raw URL of the data file in your repository. The
+   URL must start with `https://raw.githubusercontent.com/`.
+
+If your repository is not on GitHub, run the same two commands (`make refresh-data` and `make ci`) in your own scheduler,
+commit the result, and redeploy at least every 30 days.
 
 ### Checks you can run yourself
 
