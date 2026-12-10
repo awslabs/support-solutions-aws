@@ -1,8 +1,8 @@
 {
   "_comment": "Version list reconciled against the AWS DLC available-images catalog (which versions ship as SageMaker inference DLCs) PLUS recent historical versions kept so still-running past-End-of-Patch images are flagged rather than reported UNKNOWN. End of Patch (EOP) = the published EOP date where the DLC support policy lists the version; otherwise an estimate from the DLC release date (DJL-LMI: 6 calendar months, other versions: + 365 days). An image past EOP stays accessible but stops receiving patches. A version not listed here resolves to UNKNOWN (verify), never a false 'supported'.",
   "schema_version": 2,
-  "snapshot_date": "2026-12-08",
-  "published_tables_date": "2026-12-08",
+  "snapshot_date": "2026-12-10",
+  "published_tables_date": "2026-12-10",
   "eol_rule": "End of Patch (EOP) = the published EOP date when the AWS Deep Learning Containers support policy lists the framework version; otherwise, for a framework with support_months (DJL-LMI: 6), the first release date plus that many calendar months; otherwise an estimate of the DLC release date + 365 days",
   "policy": "https://docs.aws.amazon.com/sagemaker/latest/dg/pre-built-containers-support-policy.html",
   "source": "Release dates are the framework/serving release dates used as the DLC GitHub release-date proxy (see 'sources'). DJL-LMI tracks djl-serving closely; PyTorch/TensorFlow lag upstream slightly — refine to exact DLC release dates where precision at the band boundary matters. Where the AWS Deep Learning Containers support policy publishes a GA and EOL date for a version ('published_support'), those dates are used instead of the proxy.",
@@ -109,7 +109,7 @@
       "support_months": 6
     },
     "pytorch-inference": {
-      "latest_supported_version": "2.14.0",
+      "latest_supported_version": "2.15.0",
       "releases": {
         "2.3.0": "2024-04-24",
         "2.4.0": "2024-07-24",
@@ -180,14 +180,18 @@
         "2.14": {
           "ga": "2026-09-28",
           "eol": "2027-09-28"
+        },
+        "2.15": {
+          "ga": "2026-12-07",
+          "eol": "2027-12-07"
         }
       },
       "recommended_repository": "pytorch",
       "recommended_tags": [
-        "2.14.0-cpu-amzn2023",
-        "2.14.0-cpu-amzn2023-sagemaker",
-        "2.14.0-cu133-amzn2023",
-        "2.14.0-cu133-amzn2023-sagemaker"
+        "2.15.0-cpu-amzn2023",
+        "2.15.0-cpu-amzn2023-sagemaker",
+        "2.15.0-cu134-amzn2023",
+        "2.15.0-cu134-amzn2023-sagemaker"
       ]
     },
     "tensorflow-inference": {
@@ -233,7 +237,7 @@
       ]
     },
     "pytorch": {
-      "latest_supported_version": "2.14.0",
+      "latest_supported_version": "2.15.0",
       "published_support": {
         "1.13": {
           "ga": "2022-10-28",
@@ -294,14 +298,18 @@
         "2.14": {
           "ga": "2026-09-28",
           "eol": "2027-09-28"
+        },
+        "2.15": {
+          "ga": "2026-12-07",
+          "eol": "2027-12-07"
         }
       },
       "recommended_repository": "pytorch",
       "recommended_tags": [
-        "2.14.0-cpu-amzn2023",
-        "2.14.0-cpu-amzn2023-sagemaker",
-        "2.14.0-cu133-amzn2023",
-        "2.14.0-cu133-amzn2023-sagemaker"
+        "2.15.0-cpu-amzn2023",
+        "2.15.0-cpu-amzn2023-sagemaker",
+        "2.15.0-cu134-amzn2023",
+        "2.15.0-cu134-amzn2023-sagemaker"
       ]
     }
   },
@@ -324,8 +332,11 @@
     "lambda",
     "llama-cpp",
     "llama-cpp-arm64",
+    "miles",
     "pytorch",
     "pytorch-inference-neuronx",
+    "pytorch-inference-vllm-neuronx",
+    "pytorch-inference-vllm-omni-neuronx",
     "pytorch-training",
     "pytorch-training-neuronx",
     "ray",
