@@ -722,7 +722,7 @@ This is sample code, for non-production usage. You should work with your securit
 
 ## License
 
-MIT-0 (AWS Samples standard). See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+MIT-0. See the [LICENSE](../../LICENSE) at the repository root and the [NOTICE](NOTICE) file.
 
 ## Authors
 
