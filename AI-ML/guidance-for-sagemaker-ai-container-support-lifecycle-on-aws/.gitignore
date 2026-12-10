@@ -1,0 +1,36 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.env
+*.log
+.DS_Store
+.idea/
+.vscode/
+dist/
+build/
+*.egg-info/
+
+# Test artifacts
+.coverage
+.hypothesis/
+.pytest_cache/
+.ruff_cache/
+htmlcov/
+
+# SAM / CDK build
+.aws-sam/
+cdk.out/
+
+# Customer / account-specific inventory output
+inventory-output/
+test-cases/
+
+# Local design / planning scratch (not part of the published guidance)
+design/
+
+# IDE / assistant
+.claude/
+.kiro/
+
+demo-output/

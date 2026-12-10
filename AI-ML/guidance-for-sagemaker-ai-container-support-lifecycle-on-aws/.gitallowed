@@ -1,0 +1,9 @@
+# git-secrets allowlist. The AWS account ID pattern also matches these values, and none is a secret.
+# Placeholder account IDs used in tests, examples, and documentation
+123456789012
+111111111111
+222222222222
+333333333333
+444444444444
+# AWS-owned Deep Learning Containers registry account in China Regions, published in the AWS documentation
+727897471807

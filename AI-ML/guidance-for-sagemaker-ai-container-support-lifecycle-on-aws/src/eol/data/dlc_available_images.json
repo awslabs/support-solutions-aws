@@ -1,0 +1,359 @@
+{
+  "_comment": "Version list reconciled against the AWS DLC available-images catalog (which versions ship as SageMaker inference DLCs) PLUS recent historical versions kept so still-running past-End-of-Patch images are flagged rather than reported UNKNOWN. End of Patch (EOP) = the published EOP date where the DLC support policy lists the version; otherwise an estimate from the DLC release date (DJL-LMI: 6 calendar months, other versions: + 365 days). An image past EOP stays accessible but stops receiving patches. A version not listed here resolves to UNKNOWN (verify), never a false 'supported'.",
+  "schema_version": 2,
+  "snapshot_date": "2026-12-08",
+  "published_tables_date": "2026-12-08",
+  "eol_rule": "End of Patch (EOP) = the published EOP date when the AWS Deep Learning Containers support policy lists the framework version; otherwise, for a framework with support_months (DJL-LMI: 6), the first release date plus that many calendar months; otherwise an estimate of the DLC release date + 365 days",
+  "policy": "https://docs.aws.amazon.com/sagemaker/latest/dg/pre-built-containers-support-policy.html",
+  "source": "Release dates are the framework/serving release dates used as the DLC GitHub release-date proxy (see 'sources'). DJL-LMI tracks djl-serving closely; PyTorch/TensorFlow lag upstream slightly — refine to exact DLC release dates where precision at the band boundary matters. Where the AWS Deep Learning Containers support policy publishes a GA and EOL date for a version ('published_support'), those dates are used instead of the proxy.",
+  "sources": {
+    "djl-inference": "https://github.com/deepjavalibrary/djl-serving releases/tags; 0.38 date from the DLC available-images catalog entry",
+    "pytorch-inference": "https://github.com/pytorch/pytorch/releases (upstream proxy for the DLC release date)",
+    "tensorflow-inference": "https://github.com/tensorflow/tensorflow/releases (upstream proxy for the DLC release date)",
+    "available_images_reconciliation": "https://github.com/aws/deep-learning-containers (docs/src/data/*-inference)",
+    "djl-inference-lmi": "https://github.com/aws/deep-learning-containers/releases?q=lmi - date of the first (v1.0) DLC GitHub release of each LMI image, tag v1.0-djl-<djl>-inf-lmi-<lmi>[-<cuda>], UTC date",
+    "dlc_registry": "https://aws.github.io/deep-learning-containers/reference/region_availability/ (Deep Learning Containers table)",
+    "published_support": "https://aws.github.io/deep-learning-containers/reference/support_policy/ (PyTorch, PyTorch Inference, TensorFlow rows; keyed by minor version)",
+    "pytorch": "https://aws.github.io/deep-learning-containers/reference/available_images/ (PyTorch section); dates from published_support"
+  },
+  "notes": {
+    "djl-inference_gap": "DLC versions 0.32/0.33/0.34 ship as DLCs but have no authoritative djl-serving release date and no reliable catalog date (the available-images YAML carries a bulk doc-migration date, not a release date). They are intentionally omitted and resolve to UNKNOWN pending an authoritative DLC release date. DJL-LMI images on those versions are now dated by their LMI release (lmi_releases).",
+    "djl-inference_lmi": "DJL-LMI images are dated by their LMI release, not the DJL Serving version: LMI 18-28 all ship on DJL 0.36.0. LMI 16.0.0: no v1.0 release is listed, so the earliest one found (v1.1, 2025-10-01) is used; it is past EOL either way. The published support policy does not list DJL-LMI. The team that maintains DJL-LMI supports each release for 6 months, and a patch rebuild (v1.1) does not restart that clock, so support_months is 6 and the clock starts at the first release.",
+    "pytorch_repository": "PyTorch 2.11 and later ship in the 'pytorch' repository (for example pytorch:2.14.0-cu133-amzn2023-sagemaker), not 'pytorch-inference'. Images in the older repository are recommended to move to the newest release in 'pytorch'.",
+    "hand_dated_releases": "Versions with no upstream release to verify against, dated by hand from the available images catalog. The refresh script does not report them as unresolved."
+  },
+  "hand_dated_releases": [
+    "djl-inference:0.38.0"
+  ],
+  "dlc_registry": {
+    "af-south-1": "626614931356",
+    "ap-east-1": "871362719292",
+    "ap-east-2": "975050140332",
+    "ap-northeast-1": "763104351884",
+    "ap-northeast-2": "763104351884",
+    "ap-northeast-3": "364406365360",
+    "ap-south-1": "763104351884",
+    "ap-south-2": "772153158452",
+    "ap-southeast-1": "763104351884",
+    "ap-southeast-2": "763104351884",
+    "ap-southeast-3": "907027046896",
+    "ap-southeast-4": "457447274322",
+    "ap-southeast-5": "550225433462",
+    "ap-southeast-6": "633930458069",
+    "ap-southeast-7": "590183813437",
+    "ca-central-1": "763104351884",
+    "ca-west-1": "204538143572",
+    "cn-north-1": "727897471807",
+    "cn-northwest-1": "727897471807",
+    "eu-central-1": "763104351884",
+    "eu-central-2": "380420809688",
+    "eu-north-1": "763104351884",
+    "eu-south-1": "692866216735",
+    "eu-south-2": "503227376785",
+    "eu-west-1": "763104351884",
+    "eu-west-2": "763104351884",
+    "eu-west-3": "763104351884",
+    "il-central-1": "780543022126",
+    "me-central-1": "914824155844",
+    "me-south-1": "217643126080",
+    "me-west-1": "124382933778",
+    "mx-central-1": "637423239942",
+    "sa-east-1": "763104351884",
+    "sa-west-1": "434457397001",
+    "us-east-1": "763104351884",
+    "us-east-2": "763104351884",
+    "us-west-1": "763104351884",
+    "us-west-2": "763104351884"
+  },
+  "frameworks": {
+    "djl-inference": {
+      "latest_supported_version": "0.40.0",
+      "releases": {
+        "0.27.0": "2024-04-15",
+        "0.28.0": "2024-06-19",
+        "0.29.0": "2024-08-16",
+        "0.35.0": "2025-12-08",
+        "0.36.0": "2026-03-12",
+        "0.38.0": "2026-09-22",
+        "0.40.0": "2026-11-20"
+      },
+      "lmi_releases": {
+        "10.0.0": "2024-06-06",
+        "11.0.0": "2024-07-23",
+        "12.0.0": "2024-10-28",
+        "13.0.0": "2024-11-19",
+        "14.0.0": "2025-02-08",
+        "15.0.0": "2025-04-17",
+        "16.0.0": "2025-10-01",
+        "17.0.0": "2025-11-11",
+        "18.0.0": "2025-12-17",
+        "19.0.0": "2026-01-29",
+        "20.0.0": "2026-02-05",
+        "21.0.0": "2026-03-10",
+        "22.0.0": "2026-03-11",
+        "23.0.0": "2026-04-02",
+        "24.0.0": "2026-04-11",
+        "25.0.0": "2026-05-08",
+        "26.0.0": "2026-06-17",
+        "27.0.0": "2026-07-15",
+        "28.0.0": "2026-08-06",
+        "29.0.0": "2026-09-21",
+        "30.0.0": "2026-10-15",
+        "31.0.0": "2026-11-20"
+      },
+      "latest_supported_lmi": "0.40.0-lmi31.0.0",
+      "recommended_repository": "djl-inference",
+      "recommended_tags": [
+        "0.40.0-lmi31.0.0-cu130"
+      ],
+      "support_months": 6
+    },
+    "pytorch-inference": {
+      "latest_supported_version": "2.14.0",
+      "releases": {
+        "2.3.0": "2024-04-24",
+        "2.4.0": "2024-07-24",
+        "2.5.1": "2024-10-29",
+        "2.6.0": "2025-01-29"
+      },
+      "published_support": {
+        "1.13": {
+          "ga": "2022-10-28",
+          "eol": "2024-10-28"
+        },
+        "2.0": {
+          "ga": "2023-03-15",
+          "eol": "2024-03-15"
+        },
+        "2.1": {
+          "ga": "2023-10-04",
+          "eol": "2024-10-04"
+        },
+        "2.2": {
+          "ga": "2024-01-30",
+          "eol": "2025-01-30"
+        },
+        "2.3": {
+          "ga": "2024-04-24",
+          "eol": "2025-04-24"
+        },
+        "2.4": {
+          "ga": "2024-07-24",
+          "eol": "2025-07-24"
+        },
+        "2.5": {
+          "ga": "2024-10-29",
+          "eol": "2025-10-29"
+        },
+        "2.6": {
+          "ga": "2025-01-29",
+          "eol": "2026-06-30"
+        },
+        "2.7": {
+          "ga": "2025-04-23",
+          "eol": "2026-04-23"
+        },
+        "2.8": {
+          "ga": "2025-08-06",
+          "eol": "2026-08-06"
+        },
+        "2.9": {
+          "ga": "2025-10-15",
+          "eol": "2026-10-15"
+        },
+        "2.10": {
+          "ga": "2026-01-21",
+          "eol": "2027-01-21"
+        },
+        "2.11": {
+          "ga": "2026-04-30",
+          "eol": "2027-04-30"
+        },
+        "2.12": {
+          "ga": "2026-07-02",
+          "eol": "2027-07-02"
+        },
+        "2.13": {
+          "ga": "2026-07-20",
+          "eol": "2027-07-20"
+        },
+        "2.14": {
+          "ga": "2026-09-28",
+          "eol": "2027-09-28"
+        }
+      },
+      "recommended_repository": "pytorch",
+      "recommended_tags": [
+        "2.14.0-cpu-amzn2023",
+        "2.14.0-cpu-amzn2023-sagemaker",
+        "2.14.0-cu133-amzn2023",
+        "2.14.0-cu133-amzn2023-sagemaker"
+      ]
+    },
+    "tensorflow-inference": {
+      "latest_supported_version": "2.21.0",
+      "releases": {
+        "2.14.1": "2023-11-14",
+        "2.16.1": "2024-03-07",
+        "2.17.0": "2024-07-11",
+        "2.18.0": "2024-10-24",
+        "2.19.0": "2025-03-12",
+        "2.20.0": "2025-08-13"
+      },
+      "published_support": {
+        "2.14": {
+          "ga": "2023-09-26",
+          "eol": "2024-09-26"
+        },
+        "2.16": {
+          "ga": "2024-03-07",
+          "eol": "2025-03-07"
+        },
+        "2.18": {
+          "ga": "2024-10-24",
+          "eol": "2025-10-24"
+        },
+        "2.19": {
+          "ga": "2025-03-11",
+          "eol": "2026-03-11"
+        },
+        "2.20": {
+          "ga": "2026-08-20",
+          "eol": "2027-08-20"
+        },
+        "2.21": {
+          "ga": "2026-11-20",
+          "eol": "2027-11-20"
+        }
+      },
+      "recommended_repository": "tensorflow-inference",
+      "recommended_tags": [
+        "2.21.0-cpu-py312-amzn2023-sagemaker",
+        "2.21.0-gpu-py312-cu129-amzn2023-sagemaker"
+      ]
+    },
+    "pytorch": {
+      "latest_supported_version": "2.14.0",
+      "published_support": {
+        "1.13": {
+          "ga": "2022-10-28",
+          "eol": "2024-10-28"
+        },
+        "2.0": {
+          "ga": "2023-03-15",
+          "eol": "2024-03-15"
+        },
+        "2.1": {
+          "ga": "2023-10-04",
+          "eol": "2024-10-04"
+        },
+        "2.2": {
+          "ga": "2024-01-30",
+          "eol": "2025-01-30"
+        },
+        "2.3": {
+          "ga": "2024-04-24",
+          "eol": "2025-04-24"
+        },
+        "2.4": {
+          "ga": "2024-07-24",
+          "eol": "2025-07-24"
+        },
+        "2.5": {
+          "ga": "2024-10-29",
+          "eol": "2025-10-29"
+        },
+        "2.7": {
+          "ga": "2025-04-23",
+          "eol": "2026-04-23"
+        },
+        "2.8": {
+          "ga": "2025-08-06",
+          "eol": "2026-08-06"
+        },
+        "2.9": {
+          "ga": "2025-10-15",
+          "eol": "2026-10-15"
+        },
+        "2.10": {
+          "ga": "2026-01-21",
+          "eol": "2027-01-21"
+        },
+        "2.11": {
+          "ga": "2026-04-30",
+          "eol": "2027-04-30"
+        },
+        "2.12": {
+          "ga": "2026-07-02",
+          "eol": "2027-07-02"
+        },
+        "2.13": {
+          "ga": "2026-07-20",
+          "eol": "2027-07-20"
+        },
+        "2.14": {
+          "ga": "2026-09-28",
+          "eol": "2027-09-28"
+        }
+      },
+      "recommended_repository": "pytorch",
+      "recommended_tags": [
+        "2.14.0-cpu-amzn2023",
+        "2.14.0-cpu-amzn2023-sagemaker",
+        "2.14.0-cu133-amzn2023",
+        "2.14.0-cu133-amzn2023-sagemaker"
+      ]
+    }
+  },
+  "catalog_repositories": [
+    "autogluon",
+    "base",
+    "djl-inference",
+    "dynamo",
+    "huggingface-llamacpp",
+    "huggingface-pytorch-inference",
+    "huggingface-pytorch-inference-neuronx",
+    "huggingface-pytorch-training",
+    "huggingface-pytorch-training-neuronx",
+    "huggingface-sglang",
+    "huggingface-tensorflow-inference",
+    "huggingface-tensorflow-training",
+    "huggingface-vllm",
+    "huggingface-vllm-inference-neuronx",
+    "huggingface-vllm-omni",
+    "lambda",
+    "llama-cpp",
+    "llama-cpp-arm64",
+    "pytorch",
+    "pytorch-inference-neuronx",
+    "pytorch-training",
+    "pytorch-training-neuronx",
+    "ray",
+    "sagemaker-scikit-learn",
+    "sagemaker-tritonserver",
+    "sagemaker-xgboost",
+    "sglang",
+    "strands-decider",
+    "tei",
+    "tei-cpu",
+    "tensorflow-inference",
+    "tensorflow-inference-neuronx",
+    "tensorflow-training",
+    "torch-neuronx",
+    "vllm",
+    "vllm-arm64",
+    "whisperx"
+  ],
+  "caveats": [
+    {
+      "framework": "pytorch",
+      "versions": [
+        "2.8",
+        "2.9",
+        "2.10"
+      ],
+      "tag_contains": "ubuntu",
+      "message": "AWS cannot fully patch Ubuntu-based PyTorch 2.8 to 2.10 images, because it lacks Ubuntu Pro licensing. This applies even before the published support window ends. Move to an Amazon Linux 2023 based PyTorch 2.11 or later image."
+    }
+  ]
+}

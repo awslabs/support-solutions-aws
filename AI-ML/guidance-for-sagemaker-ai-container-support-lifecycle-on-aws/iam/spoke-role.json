@@ -1,0 +1,40 @@
+{
+  "Comment": "Reference copy of the cross-account spoke role; the deployable version is deployment/spoke-role.yaml. Deploy it to each member account (e.g. via StackSets to an OU). The hub collector assumes it. Trust is scoped to the hub collector role as principal AND requires a matching sts:ExternalId (confused-deputy defense). Permissions are read-only SageMaker. The hub role is named <hub-stack-name>-collector-<hub-region> (template.yaml CollectorRole); replace HUB_ACCOUNT_ID, the role name and EXTERNAL_ID at deploy time. The deployable template also accepts an optional OrganizationId, which adds an aws:PrincipalOrgID condition to this trust policy.",
+  "TrustPolicy": {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Effect": "Allow",
+        "Principal": {
+          "AWS": "arn:aws:iam::HUB_ACCOUNT_ID:role/eol-scanner-collector-us-east-1"
+        },
+        "Action": "sts:AssumeRole",
+        "Condition": {
+          "StringEquals": {
+            "sts:ExternalId": "EXTERNAL_ID"
+          }
+        }
+      }
+    ]
+  },
+  "PermissionsPolicy": {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Sid": "SageMakerReadOnly",
+        "Effect": "Allow",
+        "Action": [
+          "sagemaker:ListEndpoints",
+          "sagemaker:DescribeEndpoint",
+          "sagemaker:DescribeEndpointConfig",
+          "sagemaker:DescribeModel",
+          "sagemaker:ListInferenceComponents",
+          "sagemaker:DescribeInferenceComponent",
+          "sagemaker:ListClusters",
+          "sagemaker:DescribeCluster"
+        ],
+        "Resource": "*"
+      }
+    ]
+  }
+}

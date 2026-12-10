@@ -1,0 +1,23 @@
+# Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+# SPDX-License-Identifier: MIT-0
+
+# IaC security scan configuration. Each skip below is an INTENTIONAL finding
+# with a justification recorded in docs/security-scanning.md and traced to
+# docs/threat-model.md. The exposure-critical checks (S3 Block Public Access,
+# TLS-only bucket policy, least-privilege IAM) all PASS and are never skipped.
+framework:
+  - cloudformation
+
+skip-check:
+  - CKV_AWS_119  # State table holds only per-image band state (image key + band string) with no
+                 # sensitive data. Default AWS-owned encryption (SSEEnabled: true) is sufficient; a
+                 # customer-managed CMK adds key management and cost for non-sensitive operational
+                 # metadata.
+  - CKV_AWS_117  # The collector Lambda calls only public AWS control-plane APIs (SageMaker, STS,
+                 # CloudWatch, SNS, SQS, DynamoDB). It reaches no VPC resources, so a VPC adds no
+                 # security benefit and would require VPC endpoints or NAT. See threat-model.md
+                 # TB1/TB2.
+  - CKV_AWS_173  # Lambda environment variables are non-secret configuration (metric namespace,
+                 # lead days, ARNs, region lists). ExternalId is a confused-deputy nonce passed as
+                 # a NoEcho CloudFormation parameter, not a credential. Default AWS-managed
+                 # environment-variable encryption is sufficient.

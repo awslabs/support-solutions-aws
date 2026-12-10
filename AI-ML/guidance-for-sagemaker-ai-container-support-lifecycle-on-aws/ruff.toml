@@ -1,0 +1,9 @@
+# Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+# SPDX-License-Identifier: MIT-0
+
+# Pin the lint rule set so `make lint` gives the same result whatever ruff
+# version is installed (newer ruff releases add rules to the default set).
+target-version = "py312"
+
+[lint]
+select = ["E4", "E7", "E9", "F"]

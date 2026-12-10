@@ -1,0 +1,232 @@
+{
+  "_comment": "SYNTHETIC SAMPLE DATA for scripts/demo_report.py. The accounts are documentation placeholders, every name starts with demo-, and no AWS resource exists. The image tags are real AWS Deep Learning Containers tags, chosen so that each band and each reason for an unknown result appears at least once. Edit it to try your own image URIs. An inference component with a null image is one that reports no image, such as a component that is still being created. The as_of date fixes the report date, so the sample gives the same result after the bundled data is refreshed. Pass --as-of today to see the same images judged now.",
+  "as_of": "2026-12-08",
+  "images": [
+    {
+      "account": "123456789012",
+      "region": "us-east-1",
+      "source_type": "endpoint",
+      "source_name": "demo-fraud-scorer",
+      "image_uri": "763104351884.dkr.ecr.us-east-1.amazonaws.com/djl-inference:0.29.0-lmi10.0.0-cu124",
+      "model_name": "demo-fraud-model",
+      "found_via": "both"
+    },
+    {
+      "account": "123456789012",
+      "region": "us-east-1",
+      "source_type": "endpoint",
+      "source_name": "demo-support-chat",
+      "image_uri": "763104351884.dkr.ecr.us-east-1.amazonaws.com/djl-inference:0.32.0-lmi14.0.0-cu124",
+      "model_name": "demo-chat-model",
+      "found_via": "both"
+    },
+    {
+      "account": "123456789012",
+      "region": "us-east-1",
+      "source_type": "endpoint",
+      "source_name": "demo-search-ranker",
+      "image_uri": "763104351884.dkr.ecr.us-east-1.amazonaws.com/pytorch-inference:2.3.0-gpu-py311-cu121-ubuntu20.04-sagemaker",
+      "model_name": "demo-ranker-v1",
+      "found_via": "both"
+    },
+    {
+      "account": "123456789012",
+      "region": "us-east-1",
+      "source_type": "endpoint-shadow",
+      "source_name": "demo-search-ranker",
+      "image_uri": "763104351884.dkr.ecr.us-east-1.amazonaws.com/pytorch-inference:2.6.0-gpu-py312-cu124-ubuntu22.04-sagemaker",
+      "model_name": "demo-ranker-candidate",
+      "found_via": "both"
+    },
+    {
+      "account": "123456789012",
+      "region": "us-east-1",
+      "source_type": "endpoint",
+      "source_name": "demo-recs-batch",
+      "image_uri": "763104351884.dkr.ecr.us-east-1.amazonaws.com/tensorflow-inference:2.16.1-gpu-py311-ubuntu20.04-sagemaker",
+      "model_name": "demo-recs-model",
+      "found_via": "both"
+    },
+    {
+      "account": "123456789012",
+      "region": "us-east-1",
+      "source_type": "inference-component",
+      "source_name": "demo-llm-component-a",
+      "image_uri": "763104351884.dkr.ecr.us-east-1.amazonaws.com/djl-inference:0.35.0-lmi17.0.0-cu128"
+    },
+    {
+      "account": "111111111111",
+      "region": "us-west-2",
+      "source_type": "endpoint",
+      "source_name": "demo-tabular",
+      "image_uri": "763104351884.dkr.ecr.us-west-2.amazonaws.com/tensorflow-inference:2.18.0-gpu-py310-cu122-ubuntu20.04-sagemaker",
+      "model_name": "demo-tabular-model",
+      "found_via": "both"
+    },
+    {
+      "account": "111111111111",
+      "region": "us-west-2",
+      "source_type": "endpoint",
+      "source_name": "demo-nlp",
+      "image_uri": "763104351884.dkr.ecr.us-west-2.amazonaws.com/pytorch-inference:2.9.0-gpu-py312-cu130-ubuntu22.04-sagemaker",
+      "model_name": "demo-nlp-model",
+      "found_via": "both"
+    },
+    {
+      "account": "111111111111",
+      "region": "us-west-2",
+      "source_type": "endpoint",
+      "source_name": "demo-legacy",
+      "image_uri": "763104351884.dkr.ecr.us-west-2.amazonaws.com/tensorflow-inference:2.19.0-gpu-py312-cu122-ubuntu22.04-sagemaker",
+      "found_via": "deployed-image"
+    },
+    {
+      "account": "111111111111",
+      "region": "us-west-2",
+      "source_type": "cluster",
+      "source_name": "demo-hyperpod",
+      "image_uri": "763104351884.dkr.ecr.us-west-2.amazonaws.com/djl-inference:0.34.0-lmi16.0.0-cu128"
+    },
+    {
+      "account": "123456789012",
+      "region": "us-east-1",
+      "source_type": "inference-component",
+      "source_name": "demo-llm-base",
+      "image_uri": "763104351884.dkr.ecr.us-east-1.amazonaws.com/djl-inference:0.36.0-lmi26.0.0-cu130"
+    },
+    {
+      "account": "123456789012",
+      "region": "us-east-1",
+      "source_type": "endpoint",
+      "source_name": "demo-ocr",
+      "image_uri": "763104351884.dkr.ecr.us-east-1.amazonaws.com/djl-inference:0.36.0-lmi27.0.0-cu130",
+      "model_name": "demo-ocr-model",
+      "found_via": "both"
+    },
+    {
+      "account": "123456789012",
+      "region": "us-east-1",
+      "source_type": "endpoint",
+      "source_name": "demo-forecast",
+      "image_uri": "763104351884.dkr.ecr.us-east-1.amazonaws.com/pytorch-inference:2.10.0-gpu-py313-cu130-ubuntu22.04-sagemaker",
+      "model_name": "demo-forecast-model",
+      "found_via": "both"
+    },
+    {
+      "account": "123456789012",
+      "region": "us-east-1",
+      "source_type": "endpoint",
+      "source_name": "demo-embeddings",
+      "image_uri": "763104351884.dkr.ecr.us-east-1.amazonaws.com/djl-inference:0.38.0-lmi30.0.0-cu130",
+      "model_name": "demo-embed-model",
+      "found_via": "both"
+    },
+    {
+      "account": "123456789012",
+      "region": "us-east-1",
+      "source_type": "endpoint",
+      "source_name": "demo-vision",
+      "image_uri": "763104351884.dkr.ecr.us-east-1.amazonaws.com/pytorch:2.14.0-cu133-amzn2023-sagemaker",
+      "model_name": "demo-vision-model",
+      "found_via": "both"
+    },
+    {
+      "account": "111111111111",
+      "region": "us-west-2",
+      "source_type": "endpoint",
+      "source_name": "demo-translate",
+      "image_uri": "763104351884.dkr.ecr.us-west-2.amazonaws.com/pytorch:2.12.1-cu130-amzn2023-sagemaker",
+      "model_name": "demo-translate-model",
+      "found_via": "both"
+    },
+    {
+      "account": "111111111111",
+      "region": "us-west-2",
+      "source_type": "endpoint",
+      "source_name": "demo-rerank",
+      "image_uri": "763104351884.dkr.ecr.us-west-2.amazonaws.com/tensorflow-inference:2.20.0-gpu-py312-cu129-amzn2023-sagemaker",
+      "model_name": "demo-rerank-model",
+      "found_via": "both"
+    },
+    {
+      "account": "111111111111",
+      "region": "us-west-2",
+      "source_type": "endpoint",
+      "source_name": "demo-batch-score",
+      "image_uri": "763104351884.dkr.ecr.us-west-2.amazonaws.com/djl-inference:0.38.0-lmi29.0.0-cu130",
+      "model_name": "demo-batch-model",
+      "found_via": "both"
+    },
+    {
+      "account": "111111111111",
+      "region": "us-west-2",
+      "source_type": "endpoint",
+      "source_name": "demo-llm-serving",
+      "image_uri": "763104351884.dkr.ecr.us-west-2.amazonaws.com/djl-inference:0.40.0-lmi31.0.0-cu130",
+      "model_name": "demo-llm-model",
+      "found_via": "both"
+    },
+    {
+      "account": "222222222222",
+      "region": "eu-west-1",
+      "source_type": "endpoint",
+      "source_name": "demo-custom-model",
+      "image_uri": "222222222222.dkr.ecr.eu-west-1.amazonaws.com/djl-inference:0.29.0-lmi10.0.0-cu124",
+      "model_name": "demo-custom",
+      "found_via": "both"
+    },
+    {
+      "account": "222222222222",
+      "region": "eu-west-1",
+      "source_type": "endpoint",
+      "source_name": "demo-inferentia",
+      "image_uri": "763104351884.dkr.ecr.eu-west-1.amazonaws.com/djl-inference:0.29.0-neuronx-sdk2.19.1",
+      "model_name": "demo-neuron-model",
+      "found_via": "both"
+    },
+    {
+      "account": "222222222222",
+      "region": "eu-west-1",
+      "source_type": "endpoint",
+      "source_name": "demo-vllm",
+      "image_uri": "763104351884.dkr.ecr.eu-west-1.amazonaws.com/vllm:0.11.0-gpu-py312",
+      "model_name": "demo-vllm-model",
+      "found_via": "both"
+    },
+    {
+      "account": "222222222222",
+      "region": "eu-west-1",
+      "source_type": "endpoint",
+      "source_name": "demo-external",
+      "image_uri": "docker.io/library/python:3.12",
+      "model_name": "demo-external-model",
+      "found_via": "both"
+    },
+    {
+      "account": "222222222222",
+      "region": "us-gov-west-1",
+      "source_type": "endpoint",
+      "source_name": "demo-restricted-region",
+      "image_uri": "763104351884.dkr.ecr.us-gov-west-1.amazonaws.com/pytorch-inference:2.6.0-gpu-py312-cu124-ubuntu22.04-sagemaker",
+      "model_name": "demo-restricted-model",
+      "found_via": "both"
+    },
+    {
+      "account": "222222222222",
+      "region": "eu-west-1",
+      "source_type": "endpoint",
+      "source_name": "demo-unlisted-version",
+      "image_uri": "763104351884.dkr.ecr.eu-west-1.amazonaws.com/tensorflow-inference:2.15.0-gpu-py311-cu122-ubuntu20.04-sagemaker",
+      "model_name": "demo-unlisted-model",
+      "found_via": "both"
+    },
+    {
+      "account": "123456789012",
+      "region": "us-east-1",
+      "source_type": "inference-component",
+      "source_name": "demo-llm-component-b",
+      "image_uri": null,
+      "detail": "component status: Creating"
+    }
+  ]
+}

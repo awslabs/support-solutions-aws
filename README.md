@@ -18,6 +18,7 @@ does, how to deploy it, and how to clean it up.
 | [HibernateAI](AI-ML/hibernate-ai/) | A read-only Amazon CloudWatch custom widget that uses Amazon Bedrock to analyze usage across 15+ AWS services and recommend idle non-production resources to hibernate for cost savings — advisory only, no mutating actions. |
 | [Well-Architected Review MCP Server for Amazon SageMaker](AI-ML/well-architected-review-mcp-server-for-sagemaker/) | Validates Amazon SageMaker workloads against the six AWS Well-Architected pillars using read-only APIs; returns prioritized findings with severities and recommendations. Runs locally in an IDE or hosted on Amazon Bedrock AgentCore. |
 | [Multi-Account Quota Agent on AWS](AI-ML/multi-account-quota-agent/) | An agent that watches AWS service quotas across accounts and organizations, answers questions about them and shows a dashboard for each workload you define. |
+| [Guidance for SageMaker AI Container Support Lifecycle on AWS](AI-ML/guidance-for-sagemaker-ai-container-support-lifecycle-on-aws/) | A scheduled, read-only scanner that finds AWS Deep Learning Containers on Amazon SageMaker AI endpoints, inference components, and HyperPod clusters, computes each container's End of Patch date from the published support policy, and sends an alert and an inventory report before patches stop. |
 
 
 ### Operations
