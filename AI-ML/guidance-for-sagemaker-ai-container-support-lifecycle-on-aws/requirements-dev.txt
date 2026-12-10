@@ -1,7 +1,7 @@
 -r requirements.txt
 # Development and scanning tools, pinned so a build cannot pick up a different or compromised release.
 # tests/test_ci_pins.py checks that each one is pinned.
-pytest==8.4.2
+pytest==9.0.3
 pytest-cov==7.1.0
 pyyaml==6.0.3
 ruff==0.15.21
