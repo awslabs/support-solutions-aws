@@ -1,0 +1,18 @@
+RECOVERED: <MODEL_ID> after 21m 0s
+Incident: Token-rate throttling (tokens per minute) - 90 throttled calls (17.6% of attempts); token usage peaked at 97.5% of the per-minute token quota (example per-minute token quota), request rate at 10.2%.
+
+STATE NOW
+- Requests per minute: 102.0 (baseline 100.0)
+- Error rate: 17.6% (baseline 0.0%)
+- Throttled calls: 90 (baseline 0.0)
+- Server errors (5xx): 0 (baseline 0.0)
+- Latency p95: 3,200 ms (baseline 1,500 ms)
+- Tokens per request: 1,600 (baseline 550)
+
+The advisor is read-only and does not apply fixes; it cannot tell whether recovery came from your change or from demand easing.
+
+WHERE TO LOOK
+- Investigation dashboard: https://console.aws.amazon.com/cloudwatch/home#dashboards/dashboard/<PREFIX>-investigation
+- Bedrock service quotas: https://console.aws.amazon.com/servicequotas/home/services/bedrock/quotas
+
+This report is generated automatically from CloudWatch metrics. Findings are advisory heuristics and must be independently verified before you act. The advisor is read-only and has not changed anything in your account.

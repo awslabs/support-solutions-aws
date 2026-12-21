@@ -1,0 +1,19 @@
+{
+  "queries": [
+    {"id": "incident-timeline", "title": "Incident timeline", "view": "table", "width": 12, "height": 7,
+     "description": "Every incident event the advisor handled: opened, updated, alarm added, recovered.",
+     "query": "fields @timestamp, event, incident_id, subject, diagnosis, alarm, duration_s\n| filter event in [\"incident_opened\", \"incident_updated\", \"alarm_added\", \"incident_recovered\"]\n| sort @timestamp desc\n| limit 50"},
+    {"id": "alarm-events", "title": "Alarm events received", "view": "table", "width": 12, "height": 7,
+     "description": "Raw alarm state changes the handler received, including ones it ignored.",
+     "query": "fields @timestamp, alarm, state, subject\n| filter event = \"alarm_event\"\n| sort @timestamp desc\n| limit 50"},
+    {"id": "email-delivery", "title": "Email delivery", "view": "table", "width": 12, "height": 7,
+     "description": "Who each email went to (addresses masked) and any delivery failure (for example an unverified address in the SES sandbox).",
+     "query": "fields @timestamp, kind, incident_id, sent, failed\n| filter event = \"email\" or event = \"email_skipped\"\n| sort @timestamp desc\n| limit 50"},
+    {"id": "diagnosis-mix", "title": "Incidents by diagnosis", "view": "table", "width": 12, "height": 7,
+     "description": "How many incidents were opened per diagnosis class in the selected time range.",
+     "query": "filter event = \"incident_opened\"\n| stats count() as incidents by diagnosis\n| sort incidents desc"},
+    {"id": "handler-errors", "title": "Handler errors", "view": "table", "width": 24, "height": 6,
+     "description": "Errors and tracebacks from the incident handler itself.",
+     "query": "fields @timestamp, @message\n| filter @message like /(?i)(error|exception|traceback)/\n| sort @timestamp desc\n| limit 30"}
+  ]
+}

@@ -19,6 +19,7 @@ does, how to deploy it, and how to clean it up.
 | [Well-Architected Review MCP Server for Amazon SageMaker](AI-ML/well-architected-review-mcp-server-for-sagemaker/) | Validates Amazon SageMaker workloads against the six AWS Well-Architected pillars using read-only APIs; returns prioritized findings with severities and recommendations. Runs locally in an IDE or hosted on Amazon Bedrock AgentCore. |
 | [Multi-Account Quota Agent on AWS](AI-ML/multi-account-quota-agent/) | An agent that watches AWS service quotas across accounts and organizations, answers questions about them and shows a dashboard for each workload you define. |
 | [Guidance for SageMaker AI Container Support Lifecycle on AWS](AI-ML/guidance-for-sagemaker-ai-container-support-lifecycle-on-aws/) | A scheduled, read-only scanner that finds AWS Deep Learning Containers on Amazon SageMaker AI endpoints, inference components, and HyperPod clusters, computes each container's End of Patch date from the published support policy, and sends an alert and an inventory report before patches stop. |
+| [Troubleshooting Advisor for LLM Inference](AI-ML/troubleshooting-advisor-for-llm-inference/) | A read-only advisor that tells look-alike Amazon Bedrock inference failures apart (request-rate vs token-rate throttling, capacity errors, guardrail blocks, cold starts, latency regressions) and emails a diagnosis with suggested actions, across accounts and Regions. Includes an optional MCP server. |
 
 
 ### Operations

@@ -1,0 +1,23 @@
+# Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+# SPDX-License-Identifier: MIT-0
+build/
+cdk.out/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+.env.*
+*.zip
+*.tar.gz
+*.jar
+*.exe
+.DS_Store
+.idea/
+.vscode/
+.kiro/
+CLAUDE.md
+AGENTS.md
+.playwright-cli/
+coverage/
+dist/
