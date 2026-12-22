@@ -1,0 +1,5 @@
+{
+  "app": ".venv/bin/python app.py",
+  "watch": {"exclude": [".venv", "cdk.out", "tests", "build"]},
+  "context": {"@aws-cdk/core:checkSecretUsage": true, "@aws-cdk/aws-iam:minimizePolicies": true}
+}

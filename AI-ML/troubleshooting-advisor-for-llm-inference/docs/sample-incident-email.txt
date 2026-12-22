@@ -1,0 +1,72 @@
+INCIDENT OPEN: Token-rate throttling (tokens per minute)
+Watching: <MODEL_ID>  Opened: 2030-01-01 12:00 UTC
+
+Finding: 90 throttled calls (17.6% of attempts); token usage peaked at 97.5% of the per-minute token quota (example per-minute token quota), request rate at 10.2%. (confidence 85%)
+
+
+EVIDENCE (now vs baseline)
+- Requests per minute: 102.0 (baseline 100.0)
+- Error rate: 17.6% (baseline 0.0%)
+- Throttled calls: 90 (baseline 0.0) baseline scaled to the same window length
+- Server errors (5xx): 0 (baseline 0.0)
+- Latency p95: 3,200 ms (baseline 1,500 ms) now = worst of the last 3 busy minutes; baseline = typical busy minute
+- Tokens per request: 1,600 (baseline 550)
+
+RULED OUT
+- Not a capacity problem: server (5xx) errors are absent.
+- Not a guardrail issue: no guardrail signal configured.
+
+WHY THE OBVIOUS FIX MAY NOT WORK
+Retrying makes this worse: each retry spends more tokens against the same per-minute token budget, and some models count output tokens at a higher weight toward the quota.
+
+SUGGESTED ACTIONS (advisory)
+1. Lower max output tokens and tighten prompts [recommended first]  (effort low, risk low)
+   Fewer tokens per request means more requests fit inside the same per-minute token budget.
+   - Set a realistic `maxTokens` for each use case (often far below the model maximum).
+   - Trim long system prompts and conversation history; summarise old turns.
+
+     response = bedrock_runtime.converse(
+         modelId="<MODEL_ID>",
+         messages=messages,
+         inferenceConfig={"maxTokens": <LOWER_LIMIT>},
+     )
+
+   Verify: Tokens per request fall toward baseline and throttles stop.
+2. Route through a cross-Region (or global) inference profile  (effort low, risk medium)
+   Inference profiles spread requests across Regions, so you are less exposed to the limits and capacity of a single Region.
+   - Find the inference profile id for your model in the Bedrock console or with `aws bedrock list-inference-profiles`.
+   - Point your application at the profile id instead of the plain model id.
+   - Confirm data-residency requirements allow your data to be processed in the profile's Regions before switching.
+
+     aws bedrock list-inference-profiles --region <REGION> \
+       --query "inferenceProfileSummaries[?contains(inferenceProfileId, '<MODEL_NAME>')].[inferenceProfileId,type]" --output table
+
+
+     response = bedrock_runtime.converse(
+         modelId="<INFERENCE_PROFILE_ID>",   # was: <MODEL_ID>
+         messages=messages,
+     )
+
+   Verify: Throttles and server errors fall back to baseline; requests appear under the profile id in the dashboard.
+3. Request a quota increase  (effort medium, risk low)
+   If sustained demand is legitimately above the default quota, a higher quota removes the limit instead of working around it.
+   - Find the quota code for the limiting quota (the report names the quota it matched, when it could).
+   - Request an increase with a business justification. Approval is not instant, so use this together with a short-term option.
+
+     aws service-quotas list-service-quotas --service-code bedrock --region <REGION> \
+       --query "Quotas[?contains(QuotaName, '<MODEL_NAME>')].[QuotaName,QuotaCode,Value]" --output table
+     
+     aws service-quotas request-service-quota-increase --service-code bedrock \
+       --quota-code <QUOTA_CODE> --desired-value <NEW_VALUE> --region <REGION>
+
+   Verify: The quota value in Service Quotas is higher and utilisation drops below about 80%.
+4. Use prompt caching for large repeated context  (effort medium, risk low)
+   Caching repeated context can reduce the tokens you send on every call (check how your model counts cached tokens toward quota).
+   - Mark the stable prefix of your prompt as cacheable where the model supports it.
+   Verify: Input tokens per request drop for repeated prompts.
+
+WHERE TO LOOK
+- Investigation dashboard: https://console.aws.amazon.com/cloudwatch/home#dashboards/dashboard/<PREFIX>-investigation
+- Bedrock service quotas: https://console.aws.amazon.com/servicequotas/home/services/bedrock/quotas
+
+This report is generated automatically from CloudWatch metrics. Findings are advisory heuristics and must be independently verified before you act. The advisor is read-only and has not changed anything in your account.

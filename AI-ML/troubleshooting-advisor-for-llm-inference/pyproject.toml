@@ -1,0 +1,30 @@
+# Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+# SPDX-License-Identifier: MIT-0
+[project]
+name = "tal-advisor"
+version = "0.1.0"
+description = "Troubleshooting Advisor for LLM Inference: detect, diagnose and explain generative AI inference incidents on Amazon Bedrock. Advisory, read-only."
+license = "MIT-0"
+requires-python = ">=3.10"
+dependencies = ["boto3>=1.35", "mcp>=1.9,<2"]
+
+[project.optional-dependencies]
+# exact pins so scripts/cdk_nag_check.py is reproducible; keep in step with CDK_LIB/CDK_NAG in the Makefile
+cdk = ["aws-cdk-lib==2.279.0", "constructs>=10"]
+security = ["cdk-nag==3.1.0"]
+dev = ["pytest>=8", "moto[dynamodb,s3,ses,ssm,sesv2]>=5"]
+
+[project.scripts]
+tal-advisor-mcp = "tal_advisor.mcp_server.server:main"
+tal-advisor = "tal_advisor.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tal_advisor"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
